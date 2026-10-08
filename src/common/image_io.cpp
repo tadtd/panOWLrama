@@ -1,0 +1,138 @@
+#include "image_io.h"
+
+#define STB_IMAGE_IMPLEMENTATION
+#define STBI_NO_FAILURE_STRINGS
+#include "stb_image.h"
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "stb_image_write.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <filesystem>
+#include <iostream>
+#include <string>
+
+namespace pan
+{
+  namespace
+  {
+    std::string lower_ext(const std::string &path)
+    {
+      std::string ext = std::filesystem::path(path).extension().string();
+      std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c)
+                     { return static_cast<char>(std::tolower(c)); });
+      return ext;
+    }
+
+  } // namespace
+
+  Image make_image(int w, int h, int c)
+  {
+    Image img;
+    img.w = w;
+    img.h = h;
+    img.c = c;
+    if (w > 0 && h > 0 && c > 0)
+      img.data.assign(static_cast<size_t>(w) * h * c, 0);
+    return img;
+  }
+
+  ImageF make_imagef(int w, int h)
+  {
+    ImageF img;
+    img.w = w;
+    img.h = h;
+    if (w > 0 && h > 0)
+      img.data.assign(static_cast<size_t>(w) * h, 0.0f);
+    return img;
+  }
+
+  bool load_image(const std::string &path, Image &out)
+  {
+    int w = 0, h = 0, c = 0;
+    unsigned char *pixels = stbi_load(path.c_str(), &w, &h, &c, 3);
+    if (!pixels)
+    {
+      std::cerr << "failed to load image: " << path << '\n';
+      return false;
+    }
+    out = make_image(w, h, 3);
+    std::copy(pixels, pixels + static_cast<size_t>(w) * h * 3, out.data.begin());
+    stbi_image_free(pixels);
+    return true;
+  }
+
+  bool save_image(const std::string &path, const Image &img)
+  {
+    if (img.w <= 0 || img.h <= 0 || img.c < 3 || img.data.size() < static_cast<size_t>(img.w) * img.h * img.c)
+    {
+      std::cerr << "bad image passed to save_image\n";
+      return false;
+    }
+    std::filesystem::path p(path);
+    if (p.has_parent_path())
+      std::filesystem::create_directories(p.parent_path());
+    const std::string ext = lower_ext(path);
+    int ok = 0;
+    if (ext == ".jpg" || ext == ".jpeg")
+    {
+      ok = stbi_write_jpg(path.c_str(), img.w, img.h, 3, img.data.data(), 95);
+    }
+    else if (ext == ".bmp")
+    {
+      ok = stbi_write_bmp(path.c_str(), img.w, img.h, 3, img.data.data());
+    }
+    else
+    {
+      ok = stbi_write_png(path.c_str(), img.w, img.h, 3, img.data.data(), img.w * 3);
+    }
+    if (!ok)
+      std::cerr << "failed to write image: " << path << '\n';
+    return ok != 0;
+  }
+
+  bool save_gray(const std::string &path, const ImageF &img)
+  {
+    if (img.w <= 0 || img.h <= 0 || img.data.size() != static_cast<size_t>(img.w) * img.h)
+      return false;
+    auto mm = std::minmax_element(img.data.begin(), img.data.end());
+    const float lo = *mm.first;
+    const float hi = *mm.second;
+    const float scale = (hi > lo) ? 255.0f / (hi - lo) : 1.0f;
+    std::vector<uint8_t> bytes(img.data.size());
+    for (size_t i = 0; i < img.data.size(); ++i)
+    {
+      const int b = static_cast<int>(std::lround((img.data[i] - lo) * scale));
+      bytes[i] = static_cast<uint8_t>(std::clamp(b, 0, 255));
+    }
+    std::filesystem::path p(path);
+    if (p.has_parent_path())
+      std::filesystem::create_directories(p.parent_path());
+    return stbi_write_png(path.c_str(), img.w, img.h, 1, bytes.data(), img.w) != 0;
+  }
+
+  bool load_pair(const std::string &left, const std::string &right, Image &A, Image &B)
+  {
+    if (!load_image(left, A) || !load_image(right, B))
+      return false;
+    if (A.w != B.w || A.h != B.h)
+    {
+      std::cerr << "warning: input sizes differ: " << A.w << "x" << A.h << " vs " << B.w << "x" << B.h << '\n';
+    }
+    return true;
+  }
+
+  int max_abs_diff(const Image &a, const Image &b)
+  {
+    if (a.w != b.w || a.h != b.h || a.c != b.c || a.data.size() != b.data.size())
+      return -1;
+    int m = 0;
+    for (size_t i = 0; i < a.data.size(); ++i)
+    {
+      m = std::max(m, std::abs(static_cast<int>(a.data[i]) - static_cast<int>(b.data[i])));
+    }
+    return m;
+  }
+
+} // namespace pan

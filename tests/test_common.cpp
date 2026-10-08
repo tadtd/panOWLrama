@@ -1,0 +1,65 @@
+#include "homography_math.h"
+#include "image_io.h"
+#include "orb_pattern.h"
+#include "params.h"
+#include "ransac_samples.h"
+#include "v0_sequential.h"
+
+#include <cassert>
+#include <cmath>
+#include <iostream>
+
+using namespace pan;
+
+int main() {
+    Image img = make_image(8, 8, 3);
+    img.data[static_cast<size_t>(idx(4, 4, 8)) * 3] = 255;
+    ImageF tmp;
+    ImageF blur = to_gray_blur(img, tmp);
+    assert(blur.w == 8 && blur.h == 8);
+    assert(blur.data[idx(4, 4, 8)] > blur.data[idx(0, 0, 8)]);
+
+    Homog H;
+    H.h[0] = 1.1; H.h[1] = 0.2; H.h[2] = 10.0;
+    H.h[3] = -0.1; H.h[4] = 0.9; H.h[5] = 4.0;
+    H.h[6] = 0.0005; H.h[7] = -0.0002; H.h[8] = 1.0;
+    Homog inv;
+    assert(invert3x3(H, inv));
+    double x, y, xx, yy;
+    assert(apply_h(H, 20.0, 30.0, x, y));
+    assert(apply_h(inv, x, y, xx, yy));
+    assert(std::hypot(xx - 20.0, yy - 30.0) < 1.0e-8);
+
+    double src[4][2] = {{0,0},{10,0},{10,10},{0,10}};
+    double dst[4][2];
+    for (int i = 0; i < 4; ++i) assert(apply_h(H, src[i][0], src[i][1], dst[i][0], dst[i][1]));
+    Homog fit;
+    assert(solve_dlt_4pt(src, dst, fit));
+    assert(corner_error(H, fit, 11, 11) < 1.0e-5);
+
+    SampleSet a = generate_samples(20, 8, 1234);
+    SampleSet b = generate_samples(20, 8, 1234);
+    assert(a.idx == b.idx);
+    for (int s = 0; s < a.n_samples; ++s) {
+        for (int i = 0; i < 4; ++i) {
+            assert(a.idx[s * 4 + i] >= 0 && a.idx[s * 4 + i] < 20);
+            for (int j = i + 1; j < 4; ++j) assert(a.idx[s * 4 + i] != a.idx[s * 4 + j]);
+        }
+    }
+
+    const auto& table = get_pattern_table();
+    for (const auto& bin : table) for (const auto& p : bin) {
+        assert(std::abs(p.x1) <= params::PATTERN_RADIUS);
+        assert(std::abs(p.y1) <= params::PATTERN_RADIUS);
+        assert(std::abs(p.x2) <= params::PATTERN_RADIUS);
+        assert(std::abs(p.y2) <= params::PATTERN_RADIUS);
+    }
+
+    Desc d1{}, d2{};
+    d2.w[0] = 1u;
+    assert(hamming(d1, d1) == 0);
+    assert(hamming(d1, d2) == 1);
+
+    std::cout << "test_common passed\n";
+    return 0;
+}

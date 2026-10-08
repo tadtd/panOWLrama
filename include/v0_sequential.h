@@ -1,0 +1,23 @@
+#pragma once
+
+#include "common.h"
+
+#include <vector>
+
+namespace pan
+{
+  ImageF to_gray_blur(const Image &rgb, ImageF &tmp);
+  std::vector<Keypoint> detect(const ImageF &blurred);
+  void describe(const ImageF &blurred, std::vector<Keypoint> &kps, std::vector<Desc> &out);
+  int hamming(const Desc &a, const Desc &b);
+  std::vector<Match> match_descriptors(const std::vector<Desc> &A, const std::vector<Desc> &B);
+  Homog estimate_homography(const std::vector<Keypoint> &ka,
+                            const std::vector<Keypoint> &kb,
+                            const std::vector<Match> &m,
+                            int &n_inliers,
+                            std::vector<uint8_t> *inlier_mask = nullptr);
+  Image warp_blend(const Image &A, const Image &B, const Homog &H);
+  bool run_v0(const Image &A, const Image &B, Image &out, StageTimes &t,
+              DebugData *debug = nullptr);
+
+} // namespace pan

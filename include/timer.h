@@ -1,0 +1,35 @@
+#pragma once
+
+#include "common.h"
+
+#include <chrono>
+#include <iosfwd>
+#include <string>
+#include <vector>
+
+namespace pan
+{
+    class CpuTimer
+    {
+    public:
+        void start() { t0_ = clock::now(); }
+        double stop() const
+        {
+            const auto t1 = clock::now();
+            return std::chrono::duration<double, std::milli>(t1 - t0_).count();
+        }
+
+    private:
+        using clock = std::chrono::high_resolution_clock;
+        clock::time_point t0_;
+    };
+
+    const char *csv_header();
+    std::string csv_row(const std::string &device, const std::string &version,
+                        const std::string &pair, const std::string &size, int run,
+                        const StageTimes &t);
+    StageTimes summarize_mean(const std::vector<StageTimes> &runs);
+    StageTimes summarize_min(const std::vector<StageTimes> &runs);
+    void print_summary(std::ostream &os, const std::vector<StageTimes> &runs);
+
+} // namespace pan
