@@ -53,37 +53,6 @@ namespace pan
             return true;
         }
 
-        bool fit_h8(const std::vector<double> &src_xy, const std::vector<double> &dst_xy, Homog &H)
-        {
-            const int n = static_cast<int>(src_xy.size() / 2);
-            if (n < 4 || dst_xy.size() != src_xy.size())
-                return false;
-            double ata[64] = {};
-            double atb[8] = {};
-            for (int i = 0; i < n; ++i)
-            {
-                const double x = src_xy[2 * i];
-                const double y = src_xy[2 * i + 1];
-                const double u = dst_xy[2 * i];
-                const double v = dst_xy[2 * i + 1];
-                const double r1[8] = {x, y, 1.0, 0.0, 0.0, 0.0, -u * x, -u * y};
-                const double r2[8] = {0.0, 0.0, 0.0, x, y, 1.0, -v * x, -v * y};
-                for (int a = 0; a < 8; ++a)
-                {
-                    atb[a] += r1[a] * u + r2[a] * v;
-                    for (int b = 0; b < 8; ++b)
-                        ata[a * 8 + b] += r1[a] * r1[b] + r2[a] * r2[b];
-                }
-            }
-            double x[8] = {};
-            if (!solve_linear(ata, atb, x, 8))
-                return false;
-            for (int i = 0; i < 8; ++i)
-                H.h[i] = x[i];
-            H.h[8] = 1.0;
-            return true;
-        }
-
     } // namespace
 
     bool invert3x3(const Homog &H, Homog &inv)
@@ -124,37 +93,47 @@ namespace pan
         return std::isfinite(xo) && std::isfinite(yo);
     }
 
+    // Solves the 8x8 system directly (h9 = 1); no normal equations, so the
+    // conditioning stays reasonable at 4K pixel coordinates.
     bool solve_dlt_4pt(const double src[4][2], const double dst[4][2], Homog &H)
     {
-        std::vector<double> s, d;
-        s.reserve(8);
-        d.reserve(8);
+        double A[64], b[8], x[8];
         for (int i = 0; i < 4; ++i)
         {
-            s.push_back(src[i][0]);
-            s.push_back(src[i][1]);
-            d.push_back(dst[i][0]);
-            d.push_back(dst[i][1]);
+            const double sx = src[i][0], sy = src[i][1];
+            const double u = dst[i][0], v = dst[i][1];
+            const double r1[8] = {sx, sy, 1.0, 0.0, 0.0, 0.0, -u * sx, -u * sy};
+            const double r2[8] = {0.0, 0.0, 0.0, sx, sy, 1.0, -v * sx, -v * sy};
+            for (int c = 0; c < 8; ++c)
+            {
+                A[(2 * i) * 8 + c] = r1[c];
+                A[(2 * i + 1) * 8 + c] = r2[c];
+            }
+            b[2 * i] = u;
+            b[2 * i + 1] = v;
         }
-        return fit_h8(s, d, H);
+        if (!solve_linear(A, b, x, 8))
+            return false;
+        for (int i = 0; i < 8; ++i)
+            H.h[i] = x[i];
+        H.h[8] = 1.0;
+        return true;
     }
 
+    // Degenerate if any three of the four points are (nearly) collinear.
     bool is_degenerate4(const double pts[4][2])
     {
+        constexpr double MIN_AREA2 = 10.0; // twice the triangle area, in px^2
         for (int a = 0; a < 4; ++a)
-        {
             for (int b = a + 1; b < 4; ++b)
-            {
                 for (int c = b + 1; c < 4; ++c)
                 {
                     const double area2 = (pts[b][0] - pts[a][0]) * (pts[c][1] - pts[a][1]) -
                                          (pts[b][1] - pts[a][1]) * (pts[c][0] - pts[a][0]);
-                    if (std::abs(area2) > 1.0)
-                        return false;
+                    if (std::abs(area2) < MIN_AREA2)
+                        return true;
                 }
-            }
-        }
-        return true;
+        return false;
     }
 
     bool refit_dlt_normalized(const std::vector<double> &src_xy,
@@ -219,7 +198,16 @@ namespace pan
         double eigvec[81] = {};
         for (int i = 0; i < 9; ++i)
             eigvec[i * 9 + i] = 1.0;
-        for (int iter = 0; iter < 80; ++iter)
+        // Convergence tolerance is relative to the matrix scale (A^T A grows with
+        // n). A 9x9 matrix typically needs 3-6 sweeps of 36 rotations, so the
+        // cap is generous; a hard cap of 80 used to stop before convergence.
+        double frob = 0.0;
+        for (int i = 0; i < 81; ++i)
+            frob += ata[i] * ata[i];
+        const double tol = 1.0e-15 * std::sqrt(frob);
+        constexpr int MAX_ROTATIONS = 36 * 50;
+        bool converged = false;
+        for (int iter = 0; iter < MAX_ROTATIONS; ++iter)
         {
             int p = 0, q = 1;
             double best = std::abs(ata[q]);
@@ -234,8 +222,11 @@ namespace pan
                         q = c;
                     }
                 }
-            if (best < 1.0e-12)
+            if (best <= tol)
+            {
+                converged = true;
                 break;
+            }
             const double app = ata[p * 9 + p];
             const double aqq = ata[q * 9 + q];
             const double apq = ata[p * 9 + q];
@@ -265,6 +256,8 @@ namespace pan
                 eigvec[k * 9 + q] = s * vkp + c * vkq;
             }
         }
+        if (!converged)
+            return false;
         int col = 0;
         for (int i = 1; i < 9; ++i)
             if (ata[i * 9 + i] < ata[col * 9 + col])

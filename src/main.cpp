@@ -19,13 +19,20 @@ int main(int argc, char** argv) {
     std::cerr << "left " << A.w << "x" << A.h << " right " << B.w << "x" << B.h << '\n';
     pan::params::print_params(std::cerr);
 
-    pan::Image warm;
+    // Warm-up run; also tells us early whether the pair can be stitched at all.
+    pan::Image out;
     pan::StageTimes warm_t;
-    pan::run_v0(A, B, warm, warm_t, nullptr);
+    pan::DebugData debug;
+    if (!pan::run_v0(A, B, out, warm_t, &debug)) {
+        std::cerr << "stitching failed: keypoints A=" << debug.kps_a.size()
+                  << " B=" << debug.kps_b.size()
+                  << " matches=" << debug.matches.size()
+                  << " inliers=" << debug.inliers << " (need >= " << pan::params::MIN_INLIERS << ")\n";
+        if (opt.debug) pan::dump_debug_outputs(opt.dump_dir, A, B, A, debug);
+        return 1;
+    }
 
     std::vector<pan::StageTimes> times;
-    pan::Image out;
-    pan::DebugData debug;
     if (opt.csv) std::cout << pan::csv_header() << '\n';
     for (int r = 0; r < opt.runs; ++r) {
         pan::StageTimes t;

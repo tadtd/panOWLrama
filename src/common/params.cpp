@@ -20,6 +20,8 @@ namespace pan::params
            << ",ratio=" << RATIO_NUM << "/" << RATIO_DEN
            << ",ransac_iters=" << RANSAC_ITERS
            << ",ransac_thresh_px=" << RANSAC_THRESH_PX
+           << ",refit_rounds=" << REFIT_ROUNDS
+           << ",min_inliers=" << MIN_INLIERS
            << '\n';
     }
 

@@ -1,4 +1,5 @@
 #include "v0_sequential.h"
+#include "params.h"
 #include "timer.h"
 
 namespace pan
@@ -38,7 +39,7 @@ namespace pan
         t.ransac = timer.stop();
 
         timer.start();
-        out = warp_blend(A, B, H);
+        const bool ok = inliers >= params::MIN_INLIERS && warp_blend(A, B, H, out);
         t.warp = timer.stop();
 
         t.h2d = 0.0;
@@ -57,7 +58,7 @@ namespace pan
             debug->H = H;
             debug->inliers = inliers;
         }
-        return true;
+        return ok;
     }
 
 } // namespace pan

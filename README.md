@@ -27,6 +27,7 @@ Useful options:
 
 ```sh
 make test
+./synth_check dataset/processed/medium/<pair>_A.png results/synthetic   # error vs. a known homography
 ```
 
 ## Project Layout

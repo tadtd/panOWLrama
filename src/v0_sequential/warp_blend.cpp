@@ -39,15 +39,13 @@ namespace pan
 
     } // namespace
 
-    Image warp_blend(const Image &A, const Image &B, const Homog &H)
+    bool warp_blend(const Image &A, const Image &B, const Homog &H, Image &out)
     {
         int W = 0, Hout = 0, ox = 0, oy = 0;
-        if (!compute_canvas(H, A.w, A.h, B.w, B.h, W, Hout, ox, oy))
-            return A;
         Homog inv;
-        if (!invert3x3(H, inv))
-            return A;
-        Image out = make_image(W, Hout, 3);
+        if (!compute_canvas(H, A.w, A.h, B.w, B.h, W, Hout, ox, oy) || !invert3x3(H, inv))
+            return false;
+        out = make_image(W, Hout, 3);
         for (int y = 0; y < Hout; ++y)
         {
             for (int x = 0; x < W; ++x)
@@ -87,7 +85,7 @@ namespace pan
                 }
             }
         }
-        return out;
+        return true;
     }
 
 } // namespace pan

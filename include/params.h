@@ -28,6 +28,10 @@ namespace pan::params
   constexpr int RANSAC_ITERS = 1024;
   constexpr float RANSAC_THRESH_PX = 3.0f;
   constexpr uint64_t RANSAC_SEED = 0x70616e4f574cULL;
+  constexpr int REFIT_ROUNDS = 5;
+  // A homography from fewer inliers than this is not trusted: a random 4-point
+  // sample plus one lucky match already scores 5.
+  constexpr int MIN_INLIERS = 12;
 
   constexpr int MAX_CANVAS_PIXELS = 80 * 1000 * 1000;
   constexpr int DEFAULT_RUNS = 5;

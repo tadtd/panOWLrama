@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 
 namespace pan
@@ -47,7 +48,15 @@ namespace pan
                 const char *v = need_value("--runs");
                 if (!v)
                     return false;
-                out.runs = std::stoi(v);
+                try
+                {
+                    out.runs = std::stoi(v);
+                }
+                catch (const std::exception &)
+                {
+                    std::cerr << "--runs needs an integer\n";
+                    return false;
+                }
             }
             else if (arg == "--debug")
             {

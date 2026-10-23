@@ -16,7 +16,8 @@ namespace pan
                             const std::vector<Match> &m,
                             int &n_inliers,
                             std::vector<uint8_t> *inlier_mask = nullptr);
-  Image warp_blend(const Image &A, const Image &B, const Homog &H);
+  bool warp_blend(const Image &A, const Image &B, const Homog &H, Image &out);
+  // Returns false if no homography was found or the warp failed; debug is filled either way.
   bool run_v0(const Image &A, const Image &B, Image &out, StageTimes &t,
               DebugData *debug = nullptr);
 

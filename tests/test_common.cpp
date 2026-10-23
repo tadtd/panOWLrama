@@ -37,6 +37,10 @@ int main() {
     assert(solve_dlt_4pt(src, dst, fit));
     assert(corner_error(H, fit, 11, 11) < 1.0e-5);
 
+    assert(!is_degenerate4(src));
+    double collinear3[4][2] = {{0,0},{100,100},{200,200},{300,0}};
+    assert(is_degenerate4(collinear3));
+
     SampleSet a = generate_samples(20, 8, 1234);
     SampleSet b = generate_samples(20, 8, 1234);
     assert(a.idx == b.idx);
