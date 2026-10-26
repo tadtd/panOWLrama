@@ -1,3 +1,11 @@
+/**
+ * @file cli.h
+ * @brief Command-line options of the stitch program.
+ *
+ * Authors: Đỗ Tiến Đạt (23120119)
+ * References:
+ */
+
 #pragma once
 
 #include <string>
@@ -6,16 +14,16 @@ namespace pan
 {
     struct Options
     {
-        std::string left;
-        std::string right;
-        std::string out;
-        std::string version = "0";
-        int runs = 5;
-        bool debug = false;
-        bool csv = true;
-        std::string dump_dir;
-        std::string pair = "pair";
-        std::string size = "unknown";
+        std::string left;             // left image (A)
+        std::string right;            // right image (B)
+        std::string out;              // output panorama
+        std::string version = "0";    // implementation to run (only V0 so far)
+        int runs = 5;                 // timed runs after the warm-up run
+        bool debug = false;           // write overlays and binary dumps
+        bool csv = true;              // print one CSV timing row per run on stdout
+        std::string dump_dir;         // folder for debug outputs (default results/debug)
+        std::string pair = "pair";    // pair name written in the CSV
+        std::string size = "unknown"; // size name written in the CSV
     };
 
     void print_usage(const char *argv0);

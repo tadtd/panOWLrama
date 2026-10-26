@@ -1,3 +1,11 @@
+/**
+ * @file debug_io.h
+ * @brief Debug overlays and dumps of intermediate results.
+ *
+ * Authors: Đỗ Tiến Đạt (23120119)
+ * References:
+ */
+
 #pragma once
 
 #include "common.h"
@@ -7,6 +15,7 @@
 
 namespace pan
 {
+  // Overlays for visual checks.
   void draw_keypoints(Image &img, const std::vector<Keypoint> &kps);
   Image draw_matches(const Image &A, const Image &B,
                      const std::vector<Keypoint> &kpsA,
@@ -14,6 +23,7 @@ namespace pan
                      const std::vector<Match> &matches,
                      const std::vector<uint8_t> &inlier_mask);
 
+  // Binary and text dumps (golden data for comparing versions stage by stage).
   bool dump_keypoints(const std::string &path, const std::vector<Keypoint> &kps);
   bool dump_descriptors(const std::string &path, const std::vector<Desc> &desc);
   bool dump_matches(const std::string &path, const std::vector<Match> &matches);

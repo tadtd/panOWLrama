@@ -1,3 +1,11 @@
+/**
+ * @file timer.h
+ * @brief CPU stopwatch and CSV output of the per-stage times.
+ *
+ * Authors: Đỗ Tiến Đạt (23120119)
+ * References:
+ */
+
 #pragma once
 
 #include "common.h"
@@ -9,6 +17,7 @@
 
 namespace pan
 {
+    // Wall-clock stopwatch in milliseconds (std::chrono::high_resolution_clock).
     class CpuTimer
     {
     public:

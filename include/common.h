@@ -1,3 +1,12 @@
+/**
+ * @file common.h
+ * @brief Data types shared by every version of the pipeline.
+ *        Images are flat row-major arrays: pixel (x, y) is at index y * w + x (see idx()).
+ *
+ * Authors: Đỗ Tiến Đạt (23120119)
+ * References:
+ */
+
 #pragma once
 
 #include <array>
@@ -7,6 +16,7 @@
 
 namespace pan
 {
+    // 8-bit interleaved image (RGB when c = 3): channel k of (x, y) is data[(y * w + x) * c + k].
     struct Image
     {
         int w = 0;
@@ -15,6 +25,7 @@ namespace pan
         std::vector<uint8_t> data;
     };
 
+    // Single-channel float image (grayscale, used by stages 1-3).
     struct ImageF
     {
         int w = 0;
@@ -26,10 +37,11 @@ namespace pan
     {
         int x = 0;
         int y = 0;
-        float score = 0.0f;
-        int angle_bin = 0;
+        float score = 0.0f; // Harris response
+        int angle_bin = 0;  // orientation bin in [0, ANGLE_BINS), set by describe()
     };
 
+    // 256-bit binary descriptor: bit i is (w[i / 32] >> (i % 32)) & 1.
     struct Desc
     {
         uint32_t w[8] = {};
@@ -37,16 +49,18 @@ namespace pan
 
     struct Match
     {
-        int ia = 0;
-        int ib = 0;
-        int dist = 0;
+        int ia = 0;   // index into the keypoints of A
+        int ib = 0;   // index into the keypoints of B
+        int dist = 0; // Hamming distance of the two descriptors
     };
 
+    // 3x3 homography, row-major, normalized so h[8] = 1. Maps B coordinates to A coordinates.
     struct Homog
     {
         double h[9] = {1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0};
     };
 
+    // Times of one run in milliseconds. h2d, d2h and kernels_total are filled by the GPU versions.
     struct StageTimes
     {
         double pre = 0.0;
@@ -61,6 +75,7 @@ namespace pan
         double end_to_end = 0.0;
     };
 
+    // Intermediate results of one run, kept for the debug overlays and dumps.
     struct DebugData
     {
         std::vector<Keypoint> kps_a;
@@ -73,6 +88,7 @@ namespace pan
         int inliers = 0;
     };
 
+    // Index of pixel (x, y) in a flat row-major array of width w.
     inline int idx(int x, int y, int w)
     {
         return y * w + x;

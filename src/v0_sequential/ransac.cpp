@@ -1,3 +1,14 @@
+/**
+ * @file ransac.cpp
+ * @brief Stage 5 of V0: homography estimation with RANSAC and a normalized DLT refit.
+ *
+ * Authors: Đỗ Tiến Đạt (23120119)
+ * References:
+ *   - M. A. Fischler and R. C. Bolles, "Random Sample Consensus: A Paradigm for Model Fitting with Applications to
+ *     Image Analysis and Automated Cartography", Communications of the ACM 24(6), 1981.
+ *   - R. Hartley and A. Zisserman, "Multiple View Geometry in Computer Vision", 2nd ed., Cambridge University Press, 2004.
+ */
+
 #include "v0_sequential.h"
 #include "homography_math.h"
 #include "params.h"
@@ -37,6 +48,24 @@ namespace pan
 
     } // namespace
 
+    /**
+     * @brief Estimates the homography H that maps B coordinates to A coordinates.
+     *
+     * 1. RANSAC over params::RANSAC_ITERS samples of 4 matches, pre-generated with a
+     *    fixed seed (generate_samples()) so every version tests the same hypotheses.
+     *    Degenerate samples (3 nearly collinear points) are skipped. Each hypothesis is
+     *    solved with solve_dlt_4pt() and scored by the number of matches with a
+     *    reprojection error below params::RANSAC_THRESH_PX; the first hypothesis with
+     *    the highest count wins.
+     * 2. Normalized DLT refit on all inliers, repeated while the inlier set grows
+     *    (at most params::REFIT_ROUNDS times).
+     *
+     * @param ka, kb       keypoints of A and B
+     * @param m            matches (ia indexes ka, ib indexes kb)
+     * @param n_inliers    number of inliers of the returned H (0 if none was found)
+     * @param inlier_mask  optional, set to 1 for every inlier match
+     * @return             H with h[8] = 1 (the identity if there are fewer than 4 matches)
+     */
     Homog estimate_homography(const std::vector<Keypoint> &ka,
                               const std::vector<Keypoint> &kb,
                               const std::vector<Match> &m,
@@ -46,6 +75,7 @@ namespace pan
         Homog bestH;
         n_inliers = 0;
         std::vector<uint8_t> best_mask(m.size(), 0), mask;
+        // 1. RANSAC over the pre-generated samples.
         if (m.size() >= 4)
         {
             const SampleSet samples = generate_samples(static_cast<int>(m.size()), params::RANSAC_ITERS, params::RANSAC_SEED);
@@ -73,7 +103,7 @@ namespace pan
             }
         }
 
-        // Least-squares refit on the inliers, repeated while the inlier set
+        // 2. Least-squares refit on the inliers, repeated while the inlier set
         // grows. A refit that loses inliers is rejected, so the result is never
         // worse than the best minimal-sample hypothesis.
         for (int round = 0; round < params::REFIT_ROUNDS && n_inliers >= 4; ++round)

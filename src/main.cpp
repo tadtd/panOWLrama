@@ -1,3 +1,11 @@
+/**
+ * @file main.cpp
+ * @brief Entry point of the stitch program.
+ *
+ * Authors: Đỗ Tiến Đạt (23120119)
+ * References:
+ */
+
 #include "cli.h"
 #include "debug_io.h"
 #include "image_io.h"
@@ -8,6 +16,13 @@
 #include <iostream>
 #include <vector>
 
+/**
+ * @brief stitch <left> <right> <out> --version 0 [--runs N] [--pair NAME] [--size NAME] [--debug --dump-dir DIR]
+ *
+ * Loads the pair, does one untimed warm-up run, then --runs timed runs (one CSV row
+ * each on stdout), saves the panorama and prints the mean/min summary on stderr.
+ * Image loading and saving are not timed.
+ */
 int main(int argc, char** argv) {
     pan::Options opt;
     if (!pan::parse_args(argc, argv, opt)) return 2;
@@ -32,6 +47,7 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+    // Timed runs; the debug data is collected on the last one.
     std::vector<pan::StageTimes> times;
     if (opt.csv) std::cout << pan::csv_header() << '\n';
     for (int r = 0; r < opt.runs; ++r) {

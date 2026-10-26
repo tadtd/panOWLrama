@@ -1,9 +1,18 @@
+/**
+ * @file params.cpp
+ * @brief Prints the parameters of params.h.
+ *
+ * Authors: Đỗ Tiến Đạt (23120119)
+ * References:
+ */
+
 #include "params.h"
 
 #include <ostream>
 
 namespace pan::params
 {
+    // All parameters on one line, logged on every run.
     void print_params(std::ostream &os)
     {
         os << "params"

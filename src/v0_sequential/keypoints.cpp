@@ -1,3 +1,13 @@
+/**
+ * @file keypoints.cpp
+ * @brief Stage 2 of V0: Harris corners, non-maximum suppression and top-K selection.
+ *
+ * Authors: Đàm Tiến Đạt (23120118)
+ * References:
+ *   - C. Harris and M. Stephens, "A Combined Corner and Edge Detector", Proc. 4th Alvey Vision Conference, 1988.
+ *   - I. Sobel and G. Feldman, "A 3x3 Isotropic Gradient Operator for Image Processing", Stanford AI Project, 1968 (Sobel operator).
+ */
+
 #include "v0_sequential.h"
 #include "image_io.h"
 #include "params.h"
@@ -7,6 +17,23 @@
 
 namespace pan
 {
+    /**
+     * @brief Detects Harris corners in a blurred grayscale image.
+     *
+     * 1. Sobel gradients Ix, Iy.
+     * 2. Structure tensor M summed over a params::HARRIS_WINDOW window and response
+     *    R = det(M) - k * trace(M)^2 (k = params::HARRIS_K).
+     * 3. Threshold at params::HARRIS_REL_THRESH * max(R), then non-maximum suppression:
+     *    a pixel is kept only if it is the strict maximum of its
+     *    (2 * NMS_RADIUS + 1)^2 window (equal scores: the lower index y * w + x wins).
+     * 4. Keep the params::MAX_KEYPOINTS strongest.
+     * Pixels closer than params::BORDER_MARGIN to the border are skipped, so the
+     * descriptors never read outside the image.
+     *
+     * @param blurred  output of to_gray_blur()
+     * @return         keypoints sorted by score (descending), then by pixel index;
+     *                 angle_bin is filled later by describe()
+     */
     std::vector<Keypoint> detect(const ImageF &blurred)
     {
         const int w = blurred.w, h = blurred.h;
@@ -15,6 +42,7 @@ namespace pan
             return out;
 
         ImageF ix = make_imagef(w, h), iy = make_imagef(w, h), resp = make_imagef(w, h);
+        // 1. Sobel gradients, skipping the 1-pixel border.
         for (int y = 1; y < h - 1; ++y)
         {
             for (int x = 1; x < w - 1; ++x)
@@ -26,6 +54,7 @@ namespace pan
             }
         }
 
+        // 2. Harris response inside the margin; track max(R) for the relative threshold.
         const int R = params::HARRIS_WINDOW / 2;
         float max_r = 0.0f;
         for (int y = params::BORDER_MARGIN; y < h - params::BORDER_MARGIN; ++y)
@@ -51,6 +80,7 @@ namespace pan
         }
         if (max_r <= 0.0f)
             return out;
+        // 3. Threshold + NMS.
         const float thresh = max_r * params::HARRIS_REL_THRESH;
         std::vector<Keypoint> candidates;
         for (int y = params::BORDER_MARGIN; y < h - params::BORDER_MARGIN; ++y)
@@ -81,6 +111,7 @@ namespace pan
                     candidates.push_back({x, y, s, 0});
             }
         }
+        // 4. Top-K: order by (score desc, index asc), deterministic on ties.
         auto cmp = [w](const Keypoint &a, const Keypoint &b)
         {
             if (a.score != b.score)

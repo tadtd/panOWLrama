@@ -1,3 +1,11 @@
+/**
+ * @file ransac_samples.h
+ * @brief Deterministic PRNG and pre-generated RANSAC samples, shared by every version.
+ *
+ * Authors: Đỗ Tiến Đạt (23120119)
+ * References:
+ */
+
 #pragma once
 
 #include <cstdint>
@@ -5,6 +13,7 @@
 
 namespace pan
 {
+    // RANSAC hypotheses: sample s uses the matches idx[4 * s] .. idx[4 * s + 3].
     struct SampleSet
     {
         int n_matches = 0;
@@ -12,6 +21,7 @@ namespace pan
         std::vector<int> idx;
     };
 
+    // splitmix64 PRNG with a fixed algorithm, so the sequence is the same with every compiler.
     struct Rng
     {
         uint64_t state;

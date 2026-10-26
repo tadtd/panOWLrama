@@ -73,3 +73,7 @@ Testing/
 *.zip
 
 results/
+
+# python artifacts
+__pycache__/
+*.pyc

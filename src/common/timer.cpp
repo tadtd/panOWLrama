@@ -1,3 +1,11 @@
+/**
+ * @file timer.cpp
+ * @brief CSV output and summaries of the per-stage times.
+ *
+ * Authors: Đỗ Tiến Đạt (23120119)
+ * References:
+ */
+
 #include "timer.h"
 
 #include <iomanip>
@@ -7,11 +15,13 @@
 
 namespace pan
 {
+    // CSV columns shared by every version (the GPU-only columns are 0 for V0).
     const char *csv_header()
     {
         return "device,version,pair,size,run,t_preprocess,t_keypoints,t_describe,t_match,t_ransac,t_warp_blend,t_kernels_total,t_h2d,t_d2h,t_end_to_end";
     }
 
+    // One CSV row, times in ms with 3 decimals.
     std::string csv_row(const std::string &device, const std::string &version,
                         const std::string &pair, const std::string &size, int run,
                         const StageTimes &t)
@@ -25,6 +35,7 @@ namespace pan
         return os.str();
     }
 
+    // Per-column mean over the runs.
     StageTimes summarize_mean(const std::vector<StageTimes> &runs)
     {
         StageTimes out;
@@ -57,6 +68,7 @@ namespace pan
         return out;
     }
 
+    // Per-column minimum over the runs (each column independently).
     StageTimes summarize_min(const std::vector<StageTimes> &runs)
     {
         if (runs.empty())
@@ -88,6 +100,7 @@ namespace pan
         return out;
     }
 
+    // Mean and min of every stage, on two lines.
     void print_summary(std::ostream &os, const std::vector<StageTimes> &runs)
     {
         const StageTimes mean = summarize_mean(runs);

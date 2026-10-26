@@ -1,3 +1,13 @@
+/**
+ * @file image_io.cpp
+ * @brief Image allocation, loading and saving.
+ *
+ * Authors: Đỗ Tiến Đạt (23120119)
+ * References:
+ *   - Code used: stb_image.h v2.30 and stb_image_write.h v1.16 by Sean Barrett (MIT or public domain),
+ *     https://github.com/nothings/stb, in third_party/ and called through their public API.
+ */
+
 #include "image_io.h"
 
 #define STB_IMAGE_IMPLEMENTATION
@@ -17,6 +27,7 @@ namespace pan
 {
   namespace
   {
+    // Lower-case file extension, e.g. ".png".
     std::string lower_ext(const std::string &path)
     {
       std::string ext = std::filesystem::path(path).extension().string();
@@ -27,6 +38,7 @@ namespace pan
 
   } // namespace
 
+  // Zero-filled w x h image with c channels.
   Image make_image(int w, int h, int c)
   {
     Image img;
@@ -38,6 +50,7 @@ namespace pan
     return img;
   }
 
+  // Zero-filled w x h float image.
   ImageF make_imagef(int w, int h)
   {
     ImageF img;
@@ -48,6 +61,7 @@ namespace pan
     return img;
   }
 
+  // Loads any format stb_image supports, converted to 3-channel RGB.
   bool load_image(const std::string &path, Image &out)
   {
     int w = 0, h = 0, c = 0;
@@ -63,6 +77,7 @@ namespace pan
     return true;
   }
 
+  // Saves as JPEG (.jpg/.jpeg, quality 95), BMP (.bmp) or PNG (anything else); creates the folder.
   bool save_image(const std::string &path, const Image &img)
   {
     if (img.w <= 0 || img.h <= 0 || img.c < 3 || img.data.size() < static_cast<size_t>(img.w) * img.h * img.c)
@@ -92,6 +107,7 @@ namespace pan
     return ok != 0;
   }
 
+  // Saves a float image as an 8-bit PNG stretched to the full 0-255 range (for inspection).
   bool save_gray(const std::string &path, const ImageF &img)
   {
     if (img.w <= 0 || img.h <= 0 || img.data.size() != static_cast<size_t>(img.w) * img.h)
@@ -112,6 +128,7 @@ namespace pan
     return stbi_write_png(path.c_str(), img.w, img.h, 1, bytes.data(), img.w) != 0;
   }
 
+  // Loads A and B; only warns if their sizes differ.
   bool load_pair(const std::string &left, const std::string &right, Image &A, Image &B)
   {
     if (!load_image(left, A) || !load_image(right, B))
@@ -123,6 +140,7 @@ namespace pan
     return true;
   }
 
+  // Largest per-channel difference between two images, -1 if their sizes differ.
   int max_abs_diff(const Image &a, const Image &b)
   {
     if (a.w != b.w || a.h != b.h || a.c != b.c || a.data.size() != b.data.size())

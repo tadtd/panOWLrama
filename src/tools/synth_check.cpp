@@ -1,10 +1,16 @@
-// synth_check: correctness check of V0 against a known homography.
-// Builds a synthetic image B from A with a ground-truth H (B -> A, same convention as the
-// pipeline), runs the V0 pipeline once, and prints the max corner error of the estimated H.
-//
-// usage: synth_check <image_A> <out_dir>
-// output (stdout): one CSV row  size,kp_a,kp_b,matches,inliers,max_corner_error_px
-// files: <out_dir>/B.png, panorama.png, H_true.txt, H_est.txt
+/**
+ * @file synth_check.cpp
+ * @brief synth_check: correctness check of V0 against a known homography.
+ *        Builds a synthetic image B from A with a ground-truth H (B -> A, same convention as the
+ *        pipeline), runs the V0 pipeline once, and prints the max corner error of the estimated H.
+ *
+ * usage: synth_check <image_A> <out_dir>
+ * output (stdout): one CSV row  size,kp_a,kp_b,matches,inliers,max_corner_error_px
+ * files: <out_dir>/B.png, panorama.png, H_true.txt, H_est.txt
+ *
+ * Authors: Đỗ Tiến Đạt (23120119)
+ * References:
+ */
 
 #include "debug_io.h"
 #include "homography_math.h"

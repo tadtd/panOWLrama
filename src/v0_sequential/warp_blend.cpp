@@ -1,3 +1,13 @@
+/**
+ * @file warp_blend.cpp
+ * @brief Stage 6 of V0: inverse warping of B onto the canvas and feather blending with A.
+ *
+ * Authors: Đỗ Tiến Đạt (23120119)
+ * References:
+ *   - R. Szeliski, "Computer Vision: Algorithms and Applications", 2nd ed., Springer, 2022,
+ *     ch. 8 "Image Alignment and Stitching" (inverse warping, feathering).
+ */
+
 #include "v0_sequential.h"
 #include "homography_math.h"
 #include "image_io.h"
@@ -10,6 +20,7 @@ namespace pan
 {
     namespace
     {
+        // Bilinear sample of the RGB color at (x, y); false if the point is outside the image.
         bool bilinear(const Image &img, double x, double y, double rgb[3])
         {
             if (x < 0.0 || y < 0.0 || x > img.w - 1.0 || y > img.h - 1.0)
@@ -31,6 +42,7 @@ namespace pan
             return true;
         }
 
+        // Feathering weight: distance in pixels (at least 1) to the nearest image border.
         int border_weight(double x, double y, int w, int h)
         {
             const int d = static_cast<int>(std::floor(std::min(std::min(x, w - 1.0 - x), std::min(y, h - 1.0 - y))));
@@ -39,6 +51,20 @@ namespace pan
 
     } // namespace
 
+    /**
+     * @brief Builds the panorama: A placed as is, B warped by H, blended in the overlap.
+     *
+     * The canvas is the bounding box of A and of B's corners mapped by H
+     * (compute_canvas()). For each output pixel, A is read directly (nearest pixel)
+     * and B through H^-1 with bilinear interpolation. This inverse warping writes every
+     * output pixel exactly once, with no holes and no write conflicts. Where both
+     * images are valid, the colors are averaged with weights equal to each pixel's
+     * distance to its image border (feathering); pixels covered by neither stay black.
+     *
+     * @param H    homography mapping B coordinates to A coordinates
+     * @param out  panorama (RGB)
+     * @return     false if the canvas is invalid or too large, or H is not invertible
+     */
     bool warp_blend(const Image &A, const Image &B, const Homog &H, Image &out)
     {
         int W = 0, Hout = 0, ox = 0, oy = 0;
@@ -50,6 +76,7 @@ namespace pan
         {
             for (int x = 0; x < W; ++x)
             {
+                // Canvas pixel -> A coordinates (A is only shifted by the canvas offset).
                 const double wx = x - ox;
                 const double wy = y - oy;
                 bool va = wx >= 0.0 && wy >= 0.0 && wx <= A.w - 1.0 && wy <= A.h - 1.0;
@@ -63,6 +90,7 @@ namespace pan
                     ca[1] = A.data[p + 1];
                     ca[2] = A.data[p + 2];
                 }
+                // Canvas pixel -> B coordinates through H^-1.
                 double bx = 0.0, by = 0.0;
                 bool vb = apply_h(inv, wx, wy, bx, by) && bilinear(B, bx, by, cb);
                 const size_t op = static_cast<size_t>(idx(x, y, W)) * 3;

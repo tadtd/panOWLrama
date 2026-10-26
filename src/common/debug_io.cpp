@@ -1,3 +1,12 @@
+/**
+ * @file debug_io.cpp
+ * @brief Debug overlays (keypoints, matches) and binary/text dumps of intermediate results.
+ *
+ * Authors: Đỗ Tiến Đạt (23120119)
+ * References:
+ *   - J. E. Bresenham, "Algorithm for Computer Control of a Digital Plotter", IBM Systems Journal 4(1), 1965.
+ */
+
 #include "debug_io.h"
 #include "image_io.h"
 
@@ -11,6 +20,7 @@ namespace pan
     namespace
     {
 
+        // Sets one pixel, ignoring points outside the image.
         void set_px(Image &img, int x, int y, uint8_t r, uint8_t g, uint8_t b)
         {
             if (x < 0 || y < 0 || x >= img.w || y >= img.h || img.c < 3)
@@ -21,6 +31,7 @@ namespace pan
             img.data[p + 2] = b;
         }
 
+        // Bresenham line from (x0, y0) to (x1, y1).
         void line(Image &img, int x0, int y0, int x1, int y1, uint8_t r, uint8_t g, uint8_t b)
         {
             const int dx = std::abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
@@ -47,6 +58,7 @@ namespace pan
 
     } // namespace
 
+    // Draws a red 9x9 cross on every keypoint.
     void draw_keypoints(Image &img, const std::vector<Keypoint> &kps)
     {
         for (const auto &kp : kps)
@@ -59,6 +71,7 @@ namespace pan
         }
     }
 
+    // A and B side by side, one line per match: green = RANSAC inlier, red = outlier.
     Image draw_matches(const Image &A, const Image &B,
                        const std::vector<Keypoint> &kpsA,
                        const std::vector<Keypoint> &kpsB,
@@ -96,6 +109,7 @@ namespace pan
         return out;
     }
 
+    // Binary dumps: uint64 count, then the raw structs.
     bool dump_keypoints(const std::string &path, const std::vector<Keypoint> &kps)
     {
         std::ofstream out(path, std::ios::binary);
@@ -129,6 +143,7 @@ namespace pan
         return static_cast<bool>(out);
     }
 
+    // H as 3 text rows with full double precision.
     bool dump_homography(const std::string &path, const Homog &H)
     {
         std::ofstream out(path);
@@ -142,6 +157,7 @@ namespace pan
         return static_cast<bool>(out);
     }
 
+    // Counts of each stage and H, one value per line (read by the notebook).
     bool dump_stage_summary(const std::string &path, const DebugData &debug)
     {
         std::ofstream out(path);
@@ -158,6 +174,15 @@ namespace pan
         return static_cast<bool>(out);
     }
 
+    /**
+     * @brief Writes every debug output of one run into dir.
+     *
+     * Images: keypoints_A/B.png, matches.png, panorama.png. Binary dumps (golden data
+     * used to check the GPU versions stage by stage): keypoints_A/B.bin, desc_A/B.bin,
+     * matches.bin. Text: H.txt and summary.txt.
+     *
+     * @return false if any file could not be written
+     */
     bool dump_debug_outputs(const std::string &dir, const Image &A, const Image &B,
                             const Image &pano, const DebugData &debug)
     {

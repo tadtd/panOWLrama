@@ -1,3 +1,17 @@
+/**
+ * @file orb_pattern.cpp
+ * @brief Fixed BRIEF sampling pattern and its 30 pre-rotated integer tables, shared by every version.
+ *
+ * Authors: Tống Thanh Phúc (23120158)
+ * References:
+ *   - M. Calonder, V. Lepetit, C. Strecha and P. Fua, "BRIEF: Binary Robust Independent Elementary Features",
+ *     ECCV 2010
+ *     (pairs sampled i.i.d. Gaussian around the center, strategy G II, with sigma 5 px).
+ *   - E. Rublee, V. Rabaud, K. Konolige and G. Bradski, "ORB: An efficient alternative to SIFT or SURF", ICCV 2011
+ *     (pattern pre-rotated to 30 discrete angles).
+ *   - G. E. P. Box and M. E. Muller, "A Note on the Generation of Random Normal Deviates", Ann. Math. Statist. 29(2), 1958.
+ */
+
 #include "orb_pattern.h"
 #include "params.h"
 #include "ransac_samples.h"
@@ -10,11 +24,13 @@ namespace pan
 {
     namespace
     {
+        // Uniform value in (0, 1) from the shared PRNG.
         float uniform01(Rng &rng)
         {
             return (static_cast<double>(rng.next_u32()) + 0.5) / 4294967296.0;
         }
 
+        // One coordinate ~ N(0, 5^2) (Box-Muller), rounded and clipped to the pattern radius.
         int gaussian_coord(Rng &rng)
         {
             const float u1 = std::max(1.0e-7f, uniform01(rng));
@@ -25,6 +41,8 @@ namespace pan
             return std::clamp(v, -params::PATTERN_RADIUS, params::PATTERN_RADIUS);
         }
 
+        // 256 test pairs with both points Gaussian around the center and inside the pattern disc;
+        // the two points of a pair are different. Fixed seed, so the pattern never changes.
         std::array<PatternPair, 256> generate_base()
         {
             std::array<PatternPair, 256> base;
@@ -46,6 +64,8 @@ namespace pan
             return base;
         }
 
+        // Rotates the base pattern to each of the ANGLE_BINS angles and rounds the offsets once,
+        // here on the CPU, so every version uses exactly the same integer offsets.
         PatternTable build_table()
         {
             const auto base = generate_base();
@@ -73,6 +93,10 @@ namespace pan
 
     } // namespace
 
+    /**
+     * @brief Quantizes an angle in radians (any range) to the nearest of params::ANGLE_BINS bins,
+     *        in [0, ANGLE_BINS). Shared so every version uses the same rule.
+     */
     int angle_to_bin(float theta_rad)
     {
         constexpr float two_pi = 6.2831853071795864769f;
@@ -85,6 +109,10 @@ namespace pan
         return bin;
     }
 
+    /**
+     * @brief Pre-rotated pattern: table[bin][bit] gives the two sampling offsets of that bit.
+     *        Built once on first use; the GPU versions copy this same table to the device.
+     */
     const PatternTable &get_pattern_table()
     {
         static const PatternTable table = build_table();

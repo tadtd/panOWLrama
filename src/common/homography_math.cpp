@@ -1,3 +1,15 @@
+/**
+ * @file homography_math.cpp
+ * @brief Homography math shared by every version: 4-point DLT, normalized DLT refit,
+ *        3x3 inverse, point mapping, output canvas and corner error.
+ *
+ * Authors: Đỗ Tiến Đạt (23120119)
+ * References:
+ *   - R. Hartley and A. Zisserman, "Multiple View Geometry in Computer Vision", 2nd ed., Cambridge University Press, 2004.
+ *   - R. Hartley, "In Defense of the Eight-Point Algorithm", IEEE TPAMI 19(6), 1997 (point normalization).
+ *   - G. H. Golub and C. F. Van Loan, "Matrix Computations", Johns Hopkins University Press (Jacobi eigenvalue method).
+ */
+
 #include "homography_math.h"
 #include "params.h"
 
@@ -9,6 +21,8 @@ namespace pan
 {
     namespace
     {
+        // Solves the n x n system A x = b by Gauss-Jordan elimination with partial pivoting.
+        // A and b are overwritten. Returns false if A is (nearly) singular.
         bool solve_linear(double *A, double *b, double *x, int n)
         {
             for (int col = 0; col < n; ++col)
@@ -55,6 +69,7 @@ namespace pan
 
     } // namespace
 
+    /** @brief Inverts a 3x3 matrix with the adjugate formula; false if |det| < 1e-12. */
     bool invert3x3(const Homog &H, Homog &inv)
     {
         const double *a = H.h;
@@ -83,6 +98,10 @@ namespace pan
         return true;
     }
 
+    /**
+     * @brief Maps (x, y) through H in homogeneous coordinates: (xo, yo) = (H [x y 1]^T) / w.
+     * @return false if the point is sent to infinity (w close to 0) or the result is not finite
+     */
     bool apply_h(const Homog &H, double x, double y, double &xo, double &yo)
     {
         const double z = H.h[6] * x + H.h[7] * y + H.h[8];
@@ -93,8 +112,15 @@ namespace pan
         return std::isfinite(xo) && std::isfinite(yo);
     }
 
-    // Solves the 8x8 system directly (h9 = 1); no normal equations, so the
-    // conditioning stays reasonable at 4K pixel coordinates.
+    /**
+     * @brief Homography from exactly 4 correspondences src -> dst (minimal DLT).
+     *
+     * Each correspondence gives two linear equations in h1..h8 (h9 is fixed to 1).
+     * The 8x8 system is solved directly, without normal equations, so the
+     * conditioning stays reasonable at 4K pixel coordinates.
+     *
+     * @return false if the system is singular (degenerate sample)
+     */
     bool solve_dlt_4pt(const double src[4][2], const double dst[4][2], Homog &H)
     {
         double A[64], b[8], x[8];
@@ -120,7 +146,10 @@ namespace pan
         return true;
     }
 
-    // Degenerate if any three of the four points are (nearly) collinear.
+    /**
+     * @brief True if any three of the 4 points are (nearly) collinear, i.e. twice the triangle
+     *        area is below 10 px^2. Such a sample cannot define a homography.
+     */
     bool is_degenerate4(const double pts[4][2])
     {
         constexpr double MIN_AREA2 = 10.0; // twice the triangle area, in px^2
@@ -136,6 +165,19 @@ namespace pan
         return false;
     }
 
+    /**
+     * @brief Least-squares homography from n >= 4 correspondences (normalized DLT).
+     *
+     * Both point sets are first normalized (Hartley): moved to their centroid and
+     * scaled so the mean distance to it is sqrt(2). Each correspondence adds two rows
+     * to the system A h = 0; h is the eigenvector of A^T A (9x9) with the smallest
+     * eigenvalue, found with the Jacobi eigenvalue method. The result is denormalized
+     * (H = Td^-1 Hn Ts) and scaled so that h9 = 1.
+     *
+     * @param src_xy  interleaved x, y of the source points (B)
+     * @param dst_xy  interleaved x, y of the destination points (A)
+     * @return        false with fewer than 4 points, without convergence, or if h9 is close to 0
+     */
     bool refit_dlt_normalized(const std::vector<double> &src_xy,
                               const std::vector<double> &dst_xy,
                               Homog &H)
@@ -144,6 +186,7 @@ namespace pan
         if (n < 4 || dst_xy.size() != src_xy.size())
             return false;
 
+        // Hartley normalization: centroid to the origin, mean distance sqrt(2). T is the 3x3 transform.
         auto normalize = [n](const std::vector<double> &pts, std::vector<double> &norm, double T[9])
         {
             double cx = 0.0, cy = 0.0;
@@ -181,6 +224,7 @@ namespace pan
         normalize(src_xy, src, Ts);
         normalize(dst_xy, dst, Td);
 
+        // Accumulate A^T A from the two DLT rows of each correspondence.
         double ata[81] = {};
         for (int i = 0; i < n; ++i)
         {
@@ -195,6 +239,7 @@ namespace pan
                     ata[a * 9 + b] += r1[a] * r1[b] + r2[a] * r2[b];
         }
 
+        // Jacobi iteration: rotate away the largest off-diagonal entry; eigvec accumulates the rotations.
         double eigvec[81] = {};
         for (int i = 0; i < 9; ++i)
             eigvec[i * 9 + i] = 1.0;
@@ -258,6 +303,7 @@ namespace pan
         }
         if (!converged)
             return false;
+        // The eigenvector of the smallest eigenvalue is the normalized homography.
         int col = 0;
         for (int i = 1; i < 9; ++i)
             if (ata[i * 9 + i] < ata[col * 9 + col])
@@ -266,6 +312,7 @@ namespace pan
         for (int i = 0; i < 9; ++i)
             Hn[i] = eigvec[i * 9 + col];
 
+        // Undo the normalization: H = Td^-1 * Hn * Ts, then scale so h9 = 1.
         Homog invTd;
         Homog TdHomog;
         for (int i = 0; i < 9; ++i)
@@ -290,6 +337,7 @@ namespace pan
         return true;
     }
 
+    // Maps the 4 corners of a w x h image through H (NaN for a corner sent to infinity).
     void transform_corners(const Homog &H, int w, int h, double out[4][2])
     {
         const double in[4][2] = {{0.0, 0.0}, {static_cast<double>(w - 1), 0.0}, {static_cast<double>(w - 1), static_cast<double>(h - 1)}, {0.0, static_cast<double>(h - 1)}};
@@ -302,6 +350,15 @@ namespace pan
         }
     }
 
+    /**
+     * @brief Size of the output canvas that holds A and the warped B.
+     *
+     * Bounding box of A's rectangle and of B's corners mapped by H; (ox, oy) is where
+     * A's origin lands in the canvas.
+     *
+     * @return false if a corner goes to infinity, the box is empty, or it exceeds
+     *         params::MAX_CANVAS_PIXELS (a wrong H that would explode the canvas)
+     */
     bool compute_canvas(const Homog &H, int wa, int ha, int wb, int hb,
                         int &W, int &Hout, int &ox, int &oy)
     {
@@ -330,6 +387,10 @@ namespace pan
         return static_cast<long long>(W) * Hout <= params::MAX_CANVAS_PIXELS;
     }
 
+    /**
+     * @brief Largest distance, over the 4 corners of a w x h image, between the points mapped
+     *        by A and by B. Used to compare an estimated H with the ground truth or another version.
+     */
     double corner_error(const Homog &A, const Homog &B, int w, int h)
     {
         const double p[4][2] = {{0.0, 0.0}, {static_cast<double>(w - 1), 0.0}, {static_cast<double>(w - 1), static_cast<double>(h - 1)}, {0.0, static_cast<double>(h - 1)}};

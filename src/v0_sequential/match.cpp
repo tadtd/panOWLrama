@@ -1,3 +1,13 @@
+/**
+ * @file match.cpp
+ * @brief Stage 4 of V0: brute-force Hamming matching with ratio test and cross-check.
+ *
+ * Authors: Tống Thanh Phúc (23120158)
+ * References:
+ *   - D. G. Lowe, "Distinctive Image Features from Scale-Invariant Keypoints", IJCV 60(2), 2004 (ratio test).
+ *   - P. Wegner, "A Technique for Counting Ones in a Binary Computer", Communications of the ACM 3(5), 1960 (portable popcount).
+ */
+
 #include "v0_sequential.h"
 #include "params.h"
 
@@ -7,6 +17,7 @@
 
 namespace pan
 {
+    /** @brief Hamming distance between two 256-bit descriptors (XOR + popcount over 8 words). */
     int hamming(const Desc &a, const Desc &b)
     {
         int d = 0;
@@ -15,6 +26,7 @@ namespace pan
 #if defined(__GNUG__)
             d += __builtin_popcount(a.w[i] ^ b.w[i]);
 #else
+            // Portable popcount: clear the lowest set bit until none is left.
             uint32_t x = a.w[i] ^ b.w[i];
             while (x)
             {
@@ -26,12 +38,25 @@ namespace pan
         return d;
     }
 
+    /**
+     * @brief Matches the descriptors of A to those of B.
+     *
+     * For each descriptor of A, the best (d1) and second-best (d2) distances in B are
+     * found by brute force. The match is kept only if
+     *  - it passes the ratio test, done in integers as RATIO_DEN * d1 < RATIO_NUM * d2
+     *    (d1 < 0.75 * d2), which removes ambiguous matches, and
+     *  - A's descriptor is also the best match of its partner in B (cross-check).
+     * Ties always go to the lower index, so the result is deterministic.
+     *
+     * @return accepted matches, ordered by ia
+     */
     std::vector<Match> match_descriptors(const std::vector<Desc> &A, const std::vector<Desc> &B)
     {
         std::vector<Match> accepted;
         if (A.empty() || B.empty())
             return accepted;
 
+        // Pass 1 (B -> A): best descriptor of A for every descriptor of B, for the cross-check.
         std::vector<int> best_a_for_b(B.size(), -1);
         std::vector<int> best_dist_for_b(B.size(), std::numeric_limits<int>::max());
         for (size_t ib = 0; ib < B.size(); ++ib)
@@ -47,6 +72,7 @@ namespace pan
             }
         }
 
+        // Pass 2 (A -> B): best and second best in B, then ratio test and cross-check.
         for (size_t ia = 0; ia < A.size(); ++ia)
         {
             int b1 = -1, b2 = -1;

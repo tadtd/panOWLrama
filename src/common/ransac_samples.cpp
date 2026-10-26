@@ -1,11 +1,24 @@
+/**
+ * @file ransac_samples.cpp
+ * @brief Deterministic PRNG (splitmix64) and pre-generated RANSAC samples.
+ *
+ * Authors: Đỗ Tiến Đạt (23120119)
+ * References:
+ *   - Code adapted from S. Vigna, splitmix64.c (2015, public domain), https://prng.di.unimi.it/splitmix64.c
+ *     (same constants and shifts; we return the upper 32 bits).
+ *   - G. L. Steele, D. Lea and C. H. Flood, "Fast Splittable Pseudorandom Number Generators", OOPSLA 2014.
+ */
+
 #include "ransac_samples.h"
 
 #include <algorithm>
 
 namespace pan
 {
+    // Seed 0 is replaced by a fixed non-zero constant.
     Rng::Rng(uint64_t seed) : state(seed ? seed : 0x9e3779b97f4a7c15ULL) {}
 
+    // One splitmix64 step; returns the upper 32 bits.
     uint32_t Rng::next_u32()
     {
         uint64_t z = (state += 0x9e3779b97f4a7c15ULL);
@@ -14,6 +27,7 @@ namespace pan
         return static_cast<uint32_t>((z ^ (z >> 31)) >> 32);
     }
 
+    // Uniform integer in [lo, hi] without modulo bias (rejection sampling).
     int Rng::uniform_int(int lo, int hi)
     {
         if (hi <= lo)
@@ -28,6 +42,15 @@ namespace pan
         return lo + static_cast<int>(x % span);
     }
 
+    /**
+     * @brief Pre-generates the RANSAC hypotheses: T samples of 4 distinct match indices.
+     *
+     * Uses our own PRNG instead of the <random> distributions, whose algorithms differ
+     * between standard libraries, so every version and compiler tests exactly the same
+     * samples for a given seed and number of matches.
+     *
+     * @return idx holds n_samples * 4 indices in [0, n_matches); no samples if n_matches < 4
+     */
     SampleSet generate_samples(int n_matches, int T, uint64_t seed)
     {
         SampleSet out;
