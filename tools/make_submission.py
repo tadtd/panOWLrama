@@ -3,6 +3,7 @@
 
 GroupXX_Midterm.zip
 ├── GroupXX_Midterm.ipynb   report (Colab notebook, all outputs saved)
+├── README.md               how to run the notebook on Colab, dataset link (docs/SUBMISSION_README.md)
 └── src/                    Makefile, README.md, include/, src/, third_party/, tests/
 
 The src/ folder has the same content as src.zip (tools/make_src_zip.py). Before packing, the
@@ -25,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from make_src_zip import ROOT, files_to_pack  # noqa: E402
 
 NOTEBOOK = ROOT / "notebooks" / "PanOWLrama_Midterm.ipynb"
+README = ROOT / "docs" / "SUBMISSION_README_v0.md"  # "GroupXX" is replaced by the group name
 DATASET_LINK = "drive.google.com"
 
 
@@ -72,6 +74,9 @@ def main() -> None:
 
     nb = json.loads(args.notebook.read_text(encoding="utf-8"))
     problems = check_notebook(nb)
+    readme = README.read_text(encoding="utf-8").replace("GroupXX", name.removesuffix("_Midterm"))
+    if DATASET_LINK not in readme:
+        problems.append(f"no dataset link (Google Drive) in {README.relative_to(ROOT).as_posix()}")
     for p in problems:
         print(f"notebook: {p}")
     if problems and not args.force:
@@ -86,10 +91,11 @@ def main() -> None:
 
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(args.notebook, f"{name}.ipynb")
+        z.writestr("README.md", readme)
         for f in files:
             z.write(f, Path("src") / f.relative_to(ROOT))
     size_mb = out.stat().st_size / 1e6
-    print(f"wrote {out} ({name}.ipynb + {len(files)} files in src/, {size_mb:.1f} MB)")
+    print(f"wrote {out} ({name}.ipynb + README.md + {len(files)} files in src/, {size_mb:.1f} MB)")
 
 
 if __name__ == "__main__":
