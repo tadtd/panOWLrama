@@ -74,6 +74,10 @@ Testing/
 
 results/
 
+# dataset
+processed/
+raw/
+
 # python artifacts
 __pycache__/
 *.pyc
