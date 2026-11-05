@@ -20,7 +20,15 @@ namespace pan
 {
     namespace
     {
-        // Bilinear sample of the RGB color at (x, y); false if the point is outside the image.
+        /**
+         * @brief Samples the RGB color at (x, y) with bilinear interpolation.
+         *
+         * @param img  image to sample, with at least 3 channels
+         * @param x    column, may be fractional
+         * @param y    row, may be fractional
+         * @param rgb  interpolated color (written only on success)
+         * @return     false if the point is outside the image
+         */
         bool bilinear(const Image &img, double x, double y, double rgb[3])
         {
             if (x < 0.0 || y < 0.0 || x > img.w - 1.0 || y > img.h - 1.0)
@@ -42,7 +50,15 @@ namespace pan
             return true;
         }
 
-        // Feathering weight: distance in pixels (at least 1) to the nearest image border.
+        /**
+         * @brief Computes the feathering weight of a point from its distance to the nearest image border.
+         *
+         * @param x  column inside the image
+         * @param y  row inside the image
+         * @param w  image width in pixels
+         * @param h  image height in pixels
+         * @return   floor of the distance in pixels, plus 1 (at least 1)
+         */
         int border_weight(double x, double y, int w, int h)
         {
             const int d = static_cast<int>(std::floor(std::min(std::min(x, w - 1.0 - x), std::min(y, h - 1.0 - y))));
@@ -61,6 +77,8 @@ namespace pan
      * images are valid, the colors are averaged with weights equal to each pixel's
      * distance to its image border (feathering); pixels covered by neither stay black.
      *
+     * @param A    left image, placed as is
+     * @param B    right image, warped by H
      * @param H    homography mapping B coordinates to A coordinates
      * @param out  panorama (RGB)
      * @return     false if the canvas is invalid or too large, or H is not invertible

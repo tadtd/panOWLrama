@@ -22,6 +22,10 @@
  * Loads the pair, does one untimed warm-up run, then --runs timed runs (one CSV row
  * each on stdout), saves the panorama and prints the mean/min summary on stderr.
  * Image loading and saving are not timed.
+ *
+ * @param argc  argument count
+ * @param argv  arguments, see the usage above
+ * @return      0 on success, 2 on invalid arguments, 1 if loading, stitching or saving failed
  */
 int main(int argc, char** argv) {
     pan::Options opt;

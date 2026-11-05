@@ -26,6 +26,7 @@ namespace pan
         std::string size = "unknown"; // size name written in the CSV
     };
 
+    // Documented in src/common/cli.cpp.
     void print_usage(const char *argv0);
     bool parse_args(int argc, char **argv, Options &out);
 

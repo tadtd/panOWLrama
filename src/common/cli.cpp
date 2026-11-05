@@ -16,14 +16,25 @@
 
 namespace pan
 {
-    // Prints the usage line to stderr.
+    /**
+     * @brief Prints the usage line to stderr.
+     *
+     * @param argv0  program name to show
+     */
     void print_usage(const char *argv0)
     {
         std::cerr << "usage: " << argv0 << " <left> <right> <out> --version 0 [--runs N] [--debug] [--dump-dir DIR] [--pair NAME] [--size NAME] [--no-csv]\n";
     }
 
-    // Parses argv into out. Prints an error and returns false on a missing value, an unknown
-    // option, an unsupported version or a missing input file.
+    /**
+     * @brief Parses the command line into out; prints an error to stderr on failure.
+     *
+     * @param argc  argument count from main()
+     * @param argv  arguments from main()
+     * @param out   parsed options
+     * @return      false on too few arguments, a missing or invalid value, an unknown option,
+     *              an unsupported version, --runs below 1, or a missing input file
+     */
     bool parse_args(int argc, char **argv, Options &out)
     {
         out.runs = params::DEFAULT_RUNS;

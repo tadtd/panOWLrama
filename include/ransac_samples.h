@@ -21,6 +21,7 @@ namespace pan
         std::vector<int> idx;
     };
 
+    // Documented in src/common/ransac_samples.cpp.
     // splitmix64 PRNG with a fixed algorithm, so the sequence is the same with every compiler.
     struct Rng
     {

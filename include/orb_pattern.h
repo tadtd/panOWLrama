@@ -26,6 +26,7 @@ namespace pan
     // [orientation bin][bit] -> test pair.
     using PatternTable = std::array<std::array<PatternPair, 256>, 30>;
 
+    // Documented in src/common/orb_pattern.cpp.
     int angle_to_bin(float theta_rad);
     const PatternTable &get_pattern_table();
 

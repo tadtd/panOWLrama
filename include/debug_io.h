@@ -15,6 +15,7 @@
 
 namespace pan
 {
+  // Documented in src/common/debug_io.cpp.
   // Overlays for visual checks.
   void draw_keypoints(Image &img, const std::vector<Keypoint> &kps);
   Image draw_matches(const Image &A, const Image &B,

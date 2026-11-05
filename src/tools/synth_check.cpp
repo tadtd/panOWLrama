@@ -28,8 +28,13 @@ using namespace pan;
 
 namespace
 {
-    // Same geometry at every resolution: shift by a quarter of the width,
-    // small rotation and perspective.
+    /**
+     * @brief Builds the ground-truth homography, with the same geometry at every resolution:
+     *        shift by a quarter of the width, small rotation and perspective.
+     *
+     * @param w  image width in pixels, which scales the translation and perspective terms
+     * @return   homography mapping B coordinates to A coordinates
+     */
     Homog ground_truth(int w)
     {
         const double s = w / 1280.0;
@@ -40,7 +45,13 @@ namespace
         return H;
     }
 
-    // B(x, y) = A(H [x, y, 1]) with bilinear sampling; black outside A.
+    /**
+     * @brief Warps A into a new image: B(x, y) = A(H [x, y, 1]) with bilinear sampling.
+     *
+     * @param A  source RGB image
+     * @param H  homography mapping B coordinates to A coordinates
+     * @return   B, the same size as A; black where the point falls outside A
+     */
     Image warp_by(const Image &A, const Homog &H)
     {
         Image B = make_image(A.w, A.h, 3);
@@ -67,6 +78,13 @@ namespace
 
 } // namespace
 
+/**
+ * @brief Runs the synthetic check and prints its CSV row (see the file header for the output).
+ *
+ * @param argc  argument count
+ * @param argv  arguments: <image_A> <out_dir>
+ * @return      0 on success, 2 on wrong usage, 1 if the image could not be loaded or stitching failed
+ */
 int main(int argc, char **argv)
 {
     if (argc != 3)

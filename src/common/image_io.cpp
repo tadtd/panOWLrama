@@ -27,7 +27,12 @@ namespace pan
 {
   namespace
   {
-    // Lower-case file extension, e.g. ".png".
+    /**
+     * @brief Extracts the lower-case file extension of a path.
+     *
+     * @param path  file path
+     * @return      extension with its dot, e.g. ".png"; empty if there is none
+     */
     std::string lower_ext(const std::string &path)
     {
       std::string ext = std::filesystem::path(path).extension().string();
@@ -38,7 +43,14 @@ namespace pan
 
   } // namespace
 
-  // Zero-filled w x h image with c channels.
+  /**
+   * @brief Allocates a zero-filled 8-bit image.
+   *
+   * @param w  width in pixels
+   * @param h  height in pixels
+   * @param c  number of channels
+   * @return   the image; data stays empty if any dimension is not positive
+   */
   Image make_image(int w, int h, int c)
   {
     Image img;
@@ -50,7 +62,13 @@ namespace pan
     return img;
   }
 
-  // Zero-filled w x h float image.
+  /**
+   * @brief Allocates a zero-filled single-channel float image.
+   *
+   * @param w  width in pixels
+   * @param h  height in pixels
+   * @return   the image; data stays empty if any dimension is not positive
+   */
   ImageF make_imagef(int w, int h)
   {
     ImageF img;
@@ -61,7 +79,13 @@ namespace pan
     return img;
   }
 
-  // Loads any format stb_image supports, converted to 3-channel RGB.
+  /**
+   * @brief Loads any format stb_image supports, converted to 3-channel RGB.
+   *
+   * @param path  input file
+   * @param out   loaded image (written only on success)
+   * @return      false, with a message on stderr, if the file could not be loaded
+   */
   bool load_image(const std::string &path, Image &out)
   {
     int w = 0, h = 0, c = 0;
@@ -77,7 +101,13 @@ namespace pan
     return true;
   }
 
-  // Saves as JPEG (.jpg/.jpeg, quality 95), BMP (.bmp) or PNG (anything else); creates the folder.
+  /**
+   * @brief Saves as JPEG (.jpg/.jpeg, quality 95), BMP (.bmp) or PNG (anything else); creates the folder.
+   *
+   * @param path  output file; its extension picks the format
+   * @param img   image with at least 3 channels
+   * @return      false, with a message on stderr, if the image is invalid or the write failed
+   */
   bool save_image(const std::string &path, const Image &img)
   {
     if (img.w <= 0 || img.h <= 0 || img.c < 3 || img.data.size() < static_cast<size_t>(img.w) * img.h * img.c)
@@ -107,7 +137,13 @@ namespace pan
     return ok != 0;
   }
 
-  // Saves a float image as an 8-bit PNG stretched to the full 0-255 range (for inspection).
+  /**
+   * @brief Saves a float image as an 8-bit PNG stretched to the full 0-255 range (for inspection).
+   *
+   * @param path  output file; the folder is created if missing
+   * @param img   image to save
+   * @return      false if the image is invalid or the write failed
+   */
   bool save_gray(const std::string &path, const ImageF &img)
   {
     if (img.w <= 0 || img.h <= 0 || img.data.size() != static_cast<size_t>(img.w) * img.h)
@@ -128,7 +164,15 @@ namespace pan
     return stbi_write_png(path.c_str(), img.w, img.h, 1, bytes.data(), img.w) != 0;
   }
 
-  // Loads A and B; only warns if their sizes differ.
+  /**
+   * @brief Loads both images of a pair; only warns on stderr if their sizes differ.
+   *
+   * @param left   path of the left image
+   * @param right  path of the right image
+   * @param A      left image
+   * @param B      right image
+   * @return       false if either image could not be loaded
+   */
   bool load_pair(const std::string &left, const std::string &right, Image &A, Image &B)
   {
     if (!load_image(left, A) || !load_image(right, B))
@@ -140,7 +184,13 @@ namespace pan
     return true;
   }
 
-  // Largest per-channel difference between two images, -1 if their sizes differ.
+  /**
+   * @brief Computes the largest per-channel difference between two images.
+   *
+   * @param a  first image
+   * @param b  second image
+   * @return   largest absolute difference, in [0, 255]; -1 if their sizes differ
+   */
   int max_abs_diff(const Image &a, const Image &b)
   {
     if (a.w != b.w || a.h != b.h || a.c != b.c || a.data.size() != b.data.size())

@@ -21,8 +21,15 @@ namespace pan
 {
     namespace
     {
-        // Solves the n x n system A x = b by Gauss-Jordan elimination with partial pivoting.
-        // A and b are overwritten. Returns false if A is (nearly) singular.
+        /**
+         * @brief Solves the n x n system A x = b by Gauss-Jordan elimination with partial pivoting.
+         *
+         * @param A  row-major n x n matrix (overwritten)
+         * @param b  right-hand side of length n (overwritten)
+         * @param x  solution of length n (written only on success)
+         * @param n  size of the system
+         * @return   false if A is (nearly) singular: a pivot is below 1e-12 in magnitude
+         */
         bool solve_linear(double *A, double *b, double *x, int n)
         {
             for (int col = 0; col < n; ++col)
@@ -69,7 +76,13 @@ namespace pan
 
     } // namespace
 
-    /** @brief Inverts a 3x3 matrix with the adjugate formula; false if |det| < 1e-12. */
+    /**
+     * @brief Inverts a 3x3 matrix with the adjugate formula.
+     *
+     * @param H    matrix to invert
+     * @param inv  inverse of H, not normalized to h[8] = 1 (written only on success)
+     * @return     false if |det(H)| < 1e-12
+     */
     bool invert3x3(const Homog &H, Homog &inv)
     {
         const double *a = H.h;
@@ -100,7 +113,13 @@ namespace pan
 
     /**
      * @brief Maps (x, y) through H in homogeneous coordinates: (xo, yo) = (H [x y 1]^T) / w.
-     * @return false if the point is sent to infinity (w close to 0) or the result is not finite
+     *
+     * @param H   homography to apply
+     * @param x   input x coordinate
+     * @param y   input y coordinate
+     * @param xo  mapped x coordinate
+     * @param yo  mapped y coordinate
+     * @return    false if the point is sent to infinity (w close to 0) or the result is not finite
      */
     bool apply_h(const Homog &H, double x, double y, double &xo, double &yo)
     {
@@ -119,7 +138,10 @@ namespace pan
      * The 8x8 system is solved directly, without normal equations, so the
      * conditioning stays reasonable at 4K pixel coordinates.
      *
-     * @return false if the system is singular (degenerate sample)
+     * @param src  the 4 source points as {x, y}
+     * @param dst  the 4 destination points as {x, y}
+     * @param H    homography mapping src to dst, with h[8] = 1 (written only on success)
+     * @return     false if the system is singular (degenerate sample)
      */
     bool solve_dlt_4pt(const double src[4][2], const double dst[4][2], Homog &H)
     {
@@ -147,8 +169,11 @@ namespace pan
     }
 
     /**
-     * @brief True if any three of the 4 points are (nearly) collinear, i.e. twice the triangle
-     *        area is below 10 px^2. Such a sample cannot define a homography.
+     * @brief Checks whether any three of the 4 points are (nearly) collinear, i.e. twice the
+     *        triangle area is below 10 px^2. Such a sample cannot define a homography.
+     *
+     * @param pts  the 4 points as {x, y}, in pixels
+     * @return     true if the sample is degenerate
      */
     bool is_degenerate4(const double pts[4][2])
     {
@@ -176,7 +201,9 @@ namespace pan
      *
      * @param src_xy  interleaved x, y of the source points (B)
      * @param dst_xy  interleaved x, y of the destination points (A)
-     * @return        false with fewer than 4 points, without convergence, or if h9 is close to 0
+     * @param H       fitted homography, with h[8] = 1 (written only on success)
+     * @return        false with fewer than 4 points, mismatched input sizes, without
+     *                convergence, or if h9 is close to 0
      */
     bool refit_dlt_normalized(const std::vector<double> &src_xy,
                               const std::vector<double> &dst_xy,
@@ -337,7 +364,14 @@ namespace pan
         return true;
     }
 
-    // Maps the 4 corners of a w x h image through H (NaN for a corner sent to infinity).
+    /**
+     * @brief Maps the 4 corners of a w x h image through H and writes them to out.
+     *
+     * @param H    homography to apply
+     * @param w    image width in pixels
+     * @param h    image height in pixels
+     * @param out  mapped corners as {x, y}, clockwise from (0, 0); NaN for a corner sent to infinity
+     */
     void transform_corners(const Homog &H, int w, int h, double out[4][2])
     {
         const double in[4][2] = {{0.0, 0.0}, {static_cast<double>(w - 1), 0.0}, {static_cast<double>(w - 1), static_cast<double>(h - 1)}, {0.0, static_cast<double>(h - 1)}};
@@ -356,8 +390,17 @@ namespace pan
      * Bounding box of A's rectangle and of B's corners mapped by H; (ox, oy) is where
      * A's origin lands in the canvas.
      *
-     * @return false if a corner goes to infinity, the box is empty, or it exceeds
-     *         params::MAX_CANVAS_PIXELS (a wrong H that would explode the canvas)
+     * @param H     homography mapping B coordinates to A coordinates
+     * @param wa    width of A in pixels
+     * @param ha    height of A in pixels
+     * @param wb    width of B in pixels
+     * @param hb    height of B in pixels
+     * @param W     canvas width in pixels
+     * @param Hout  canvas height in pixels
+     * @param ox    x position of A's origin in the canvas
+     * @param oy    y position of A's origin in the canvas
+     * @return      false if a corner goes to infinity, the box is empty, or it exceeds
+     *              params::MAX_CANVAS_PIXELS (a wrong H that would explode the canvas)
      */
     bool compute_canvas(const Homog &H, int wa, int ha, int wb, int hb,
                         int &W, int &Hout, int &ox, int &oy)
@@ -390,6 +433,12 @@ namespace pan
     /**
      * @brief Largest distance, over the 4 corners of a w x h image, between the points mapped
      *        by A and by B. Used to compare an estimated H with the ground truth or another version.
+     *
+     * @param A  first homography
+     * @param B  second homography
+     * @param w  image width in pixels
+     * @param h  image height in pixels
+     * @return   largest corner distance in pixels; infinity if either H sends a corner to infinity
      */
     double corner_error(const Homog &A, const Homog &B, int w, int h)
     {

@@ -12,7 +12,11 @@
 
 namespace pan::params
 {
-    // All parameters on one line, logged on every run.
+    /**
+     * @brief Prints all parameters on one line; logged on every run.
+     *
+     * @param os  output stream
+     */
     void print_params(std::ostream &os)
     {
         os << "params"

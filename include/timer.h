@@ -21,7 +21,14 @@ namespace pan
     class CpuTimer
     {
     public:
+        /** @brief Records the current time as the start of the measurement. */
         void start() { t0_ = clock::now(); }
+
+        /**
+         * @brief Reads the elapsed time; the timer keeps its start, so it can be read again.
+         *
+         * @return milliseconds since the last start()
+         */
         double stop() const
         {
             const auto t1 = clock::now();
@@ -33,6 +40,7 @@ namespace pan
         clock::time_point t0_;
     };
 
+    // Documented in src/common/timer.cpp.
     const char *csv_header();
     std::string csv_row(const std::string &device, const std::string &version,
                         const std::string &pair, const std::string &size, int run,

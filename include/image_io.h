@@ -14,6 +14,7 @@
 
 namespace pan
 {
+  // Documented in src/common/image_io.cpp.
   Image make_image(int w, int h, int c = 3);
   ImageF make_imagef(int w, int h);
 

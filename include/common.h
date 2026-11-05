@@ -88,7 +88,14 @@ namespace pan
         int inliers = 0;
     };
 
-    // Index of pixel (x, y) in a flat row-major array of width w.
+    /**
+     * @brief Computes the index of a pixel in a flat row-major array.
+     *
+     * @param x  pixel column
+     * @param y  pixel row
+     * @param w  image width in pixels
+     * @return   y * w + x
+     */
     inline int idx(int x, int y, int w)
     {
         return y * w + x;

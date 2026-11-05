@@ -15,13 +15,27 @@
 
 namespace pan
 {
-    // CSV columns shared by every version (the GPU-only columns are 0 for V0).
+    /**
+     * @brief Returns the CSV columns shared by every version (the GPU-only columns are 0 for V0).
+     *
+     * @return header line, without a newline
+     */
     const char *csv_header()
     {
         return "device,version,pair,size,run,t_preprocess,t_keypoints,t_describe,t_match,t_ransac,t_warp_blend,t_kernels_total,t_h2d,t_d2h,t_end_to_end";
     }
 
-    // One CSV row, times in ms with 3 decimals.
+    /**
+     * @brief Formats one CSV row, with times in ms to 3 decimals.
+     *
+     * @param device   device name
+     * @param version  implementation name
+     * @param pair     image pair name
+     * @param size     image size name
+     * @param run      index of the timed run
+     * @param t        times of that run
+     * @return         the row, without a newline
+     */
     std::string csv_row(const std::string &device, const std::string &version,
                         const std::string &pair, const std::string &size, int run,
                         const StageTimes &t)
@@ -35,7 +49,12 @@ namespace pan
         return os.str();
     }
 
-    // Per-column mean over the runs.
+    /**
+     * @brief Computes the per-column mean over the runs.
+     *
+     * @param runs  times of each run
+     * @return      mean of each column; all zero if runs is empty
+     */
     StageTimes summarize_mean(const std::vector<StageTimes> &runs)
     {
         StageTimes out;
@@ -68,7 +87,12 @@ namespace pan
         return out;
     }
 
-    // Per-column minimum over the runs (each column independently).
+    /**
+     * @brief Computes the per-column minimum over the runs (each column independently).
+     *
+     * @param runs  times of each run
+     * @return      minimum of each column; all zero if runs is empty
+     */
     StageTimes summarize_min(const std::vector<StageTimes> &runs)
     {
         if (runs.empty())
@@ -100,7 +124,12 @@ namespace pan
         return out;
     }
 
-    // Mean and min of every stage, on two lines.
+    /**
+     * @brief Prints the mean and min of every stage, on two lines.
+     *
+     * @param os    output stream
+     * @param runs  times of each run
+     */
     void print_summary(std::ostream &os, const std::vector<StageTimes> &runs)
     {
         const StageTimes mean = summarize_mean(runs);

@@ -51,6 +51,7 @@ namespace pan::params
   constexpr int MAX_CANVAS_PIXELS = 80 * 1000 * 1000;
   constexpr int DEFAULT_RUNS = 5;
 
+  // Documented in src/common/params.cpp.
   void print_params(std::ostream &os);
 
 } // namespace pan::params

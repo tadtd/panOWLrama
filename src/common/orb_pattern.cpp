@@ -24,13 +24,23 @@ namespace pan
 {
     namespace
     {
-        // Uniform value in (0, 1) from the shared PRNG.
+        /**
+         * @brief Draws a uniform value from the shared PRNG.
+         *
+         * @param rng  generator to advance
+         * @return     value in the unit interval
+         */
         float uniform01(Rng &rng)
         {
             return (static_cast<double>(rng.next_u32()) + 0.5) / 4294967296.0;
         }
 
-        // One coordinate ~ N(0, 5^2) (Box-Muller), rounded and clipped to the pattern radius.
+        /**
+         * @brief Draws one coordinate ~ N(0, 5^2) (Box-Muller), rounded and clipped to the pattern radius.
+         *
+         * @param rng  generator to advance
+         * @return     integer offset in [-PATTERN_RADIUS, PATTERN_RADIUS]
+         */
         int gaussian_coord(Rng &rng)
         {
             const float u1 = std::max(1.0e-7f, uniform01(rng));
@@ -41,8 +51,14 @@ namespace pan
             return std::clamp(v, -params::PATTERN_RADIUS, params::PATTERN_RADIUS);
         }
 
-        // 256 test pairs with both points Gaussian around the center and inside the pattern disc;
-        // the two points of a pair are different. Fixed seed, so the pattern never changes.
+        /**
+         * @brief Generates the base (unrotated) BRIEF pattern from params::PATTERN_SEED.
+         *
+         * Both points of a pair are Gaussian around the center and inside the pattern disc,
+         * and they are never equal. The seed is fixed, so the pattern never changes.
+         *
+         * @return the 256 test pairs
+         */
         std::array<PatternPair, 256> generate_base()
         {
             std::array<PatternPair, 256> base;
@@ -64,8 +80,14 @@ namespace pan
             return base;
         }
 
-        // Rotates the base pattern to each of the ANGLE_BINS angles and rounds the offsets once,
-        // here on the CPU, so every version uses exactly the same integer offsets.
+        /**
+         * @brief Rotates the base pattern to each of the ANGLE_BINS angles.
+         *
+         * The offsets are rounded once, here on the CPU, so every version uses exactly the
+         * same integer offsets. They are clamped to the pattern radius.
+         *
+         * @return table indexed as [orientation bin][bit]
+         */
         PatternTable build_table()
         {
             const auto base = generate_base();
@@ -94,8 +116,11 @@ namespace pan
     } // namespace
 
     /**
-     * @brief Quantizes an angle in radians (any range) to the nearest of params::ANGLE_BINS bins,
-     *        in [0, ANGLE_BINS). Shared so every version uses the same rule.
+     * @brief Quantizes an angle to the nearest of params::ANGLE_BINS bins.
+     *        Shared so every version uses the same rule.
+     *
+     * @param theta_rad  angle in radians, in any range
+     * @return           bin in [0, ANGLE_BINS)
      */
     int angle_to_bin(float theta_rad)
     {
@@ -110,8 +135,10 @@ namespace pan
     }
 
     /**
-     * @brief Pre-rotated pattern: table[bin][bit] gives the two sampling offsets of that bit.
-     *        Built once on first use; the GPU versions copy this same table to the device.
+     * @brief Returns the pre-rotated pattern, built once on first use.
+     *        The GPU versions copy this same table to the device.
+     *
+     * @return table where table[bin][bit] gives the two sampling offsets of that bit
      */
     const PatternTable &get_pattern_table()
     {

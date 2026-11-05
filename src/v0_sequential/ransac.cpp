@@ -20,7 +20,16 @@ namespace pan
 {
     namespace
     {
-        // Marks matches whose reprojection error under H is below the threshold.
+        /**
+         * @brief Marks matches whose reprojection error under H is below params::RANSAC_THRESH_PX.
+         *
+         * @param H     homography mapping B coordinates to A coordinates
+         * @param ka    keypoints of A
+         * @param kb    keypoints of B
+         * @param m     matches to test
+         * @param mask  one entry per match, set to 1 for an inlier and 0 otherwise
+         * @return      number of inliers
+         */
         int count_inliers(const Homog &H,
                           const std::vector<Keypoint> &ka,
                           const std::vector<Keypoint> &kb,
@@ -60,11 +69,13 @@ namespace pan
      * 2. Normalized DLT refit on all inliers, repeated while the inlier set grows
      *    (at most params::REFIT_ROUNDS times).
      *
-     * @param ka, kb       keypoints of A and B
+     * @param ka           keypoints of A
+     * @param kb           keypoints of B
      * @param m            matches (ia indexes ka, ib indexes kb)
      * @param n_inliers    number of inliers of the returned H (0 if none was found)
      * @param inlier_mask  optional, set to 1 for every inlier match
-     * @return             H with h[8] = 1 (the identity if there are fewer than 4 matches)
+     * @return             H with h[8] = 1 (the identity if there are fewer than 4 matches or
+     *                     no hypothesis has an inlier)
      */
     Homog estimate_homography(const std::vector<Keypoint> &ka,
                               const std::vector<Keypoint> &kb,

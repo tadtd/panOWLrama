@@ -20,7 +20,16 @@ namespace pan
     namespace
     {
 
-        // Sets one pixel, ignoring points outside the image.
+        /**
+         * @brief Sets one pixel, ignoring points outside the image.
+         *
+         * @param img  image to draw on; left unchanged if it has fewer than 3 channels
+         * @param x    pixel column
+         * @param y    pixel row
+         * @param r    red value
+         * @param g    green value
+         * @param b    blue value
+         */
         void set_px(Image &img, int x, int y, uint8_t r, uint8_t g, uint8_t b)
         {
             if (x < 0 || y < 0 || x >= img.w || y >= img.h || img.c < 3)
@@ -31,7 +40,18 @@ namespace pan
             img.data[p + 2] = b;
         }
 
-        // Bresenham line from (x0, y0) to (x1, y1).
+        /**
+         * @brief Draws a Bresenham line from (x0, y0) to (x1, y1), clipped to the image.
+         *
+         * @param img  image to draw on
+         * @param x0   start column
+         * @param y0   start row
+         * @param x1   end column
+         * @param y1   end row
+         * @param r    red value
+         * @param g    green value
+         * @param b    blue value
+         */
         void line(Image &img, int x0, int y0, int x1, int y1, uint8_t r, uint8_t g, uint8_t b)
         {
             const int dx = std::abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
@@ -58,7 +78,12 @@ namespace pan
 
     } // namespace
 
-    // Draws a red 9x9 cross on every keypoint.
+    /**
+     * @brief Draws a red 9x9 cross on every keypoint.
+     *
+     * @param img  image to draw on
+     * @param kps  keypoints to mark
+     */
     void draw_keypoints(Image &img, const std::vector<Keypoint> &kps)
     {
         for (const auto &kp : kps)
@@ -71,7 +96,19 @@ namespace pan
         }
     }
 
-    // A and B side by side, one line per match: green = RANSAC inlier, red = outlier.
+    /**
+     * @brief Draws A and B side by side with one line per match: green = RANSAC inlier, red = outlier.
+     *
+     * Matches with out-of-range keypoint indices are skipped.
+     *
+     * @param A            left image
+     * @param B            right image
+     * @param kpsA         keypoints of A
+     * @param kpsB         keypoints of B
+     * @param matches      matches to draw
+     * @param inlier_mask  non-zero for inlier matches; a match past its end counts as an outlier
+     * @return             RGB image of size (A.w + B.w) x max(A.h, B.h)
+     */
     Image draw_matches(const Image &A, const Image &B,
                        const std::vector<Keypoint> &kpsA,
                        const std::vector<Keypoint> &kpsB,
@@ -109,7 +146,13 @@ namespace pan
         return out;
     }
 
-    // Binary dumps: uint64 count, then the raw structs.
+    /**
+     * @brief Writes keypoints as a binary dump: uint64 count, then the raw structs.
+     *
+     * @param path  output file
+     * @param kps   keypoints to write
+     * @return      false if the file could not be written
+     */
     bool dump_keypoints(const std::string &path, const std::vector<Keypoint> &kps)
     {
         std::ofstream out(path, std::ios::binary);
@@ -121,6 +164,13 @@ namespace pan
         return static_cast<bool>(out);
     }
 
+    /**
+     * @brief Writes descriptors as a binary dump: uint64 count, then the raw structs.
+     *
+     * @param path  output file
+     * @param desc  descriptors to write
+     * @return      false if the file could not be written
+     */
     bool dump_descriptors(const std::string &path, const std::vector<Desc> &desc)
     {
         std::ofstream out(path, std::ios::binary);
@@ -132,6 +182,13 @@ namespace pan
         return static_cast<bool>(out);
     }
 
+    /**
+     * @brief Writes matches as a binary dump: uint64 count, then the raw structs.
+     *
+     * @param path     output file
+     * @param matches  matches to write
+     * @return         false if the file could not be written
+     */
     bool dump_matches(const std::string &path, const std::vector<Match> &matches)
     {
         std::ofstream out(path, std::ios::binary);
@@ -143,7 +200,13 @@ namespace pan
         return static_cast<bool>(out);
     }
 
-    // H as 3 text rows with full double precision.
+    /**
+     * @brief Writes H as 3 text rows with full double precision.
+     *
+     * @param path  output file
+     * @param H     homography to write
+     * @return      false if the file could not be written
+     */
     bool dump_homography(const std::string &path, const Homog &H)
     {
         std::ofstream out(path);
@@ -157,7 +220,13 @@ namespace pan
         return static_cast<bool>(out);
     }
 
-    // Counts of each stage and H, one value per line (read by the notebook).
+    /**
+     * @brief Writes the counts of each stage, one per line, then the 3 rows of H (read by the notebook).
+     *
+     * @param path   output file
+     * @param debug  results of the run
+     * @return       false if the file could not be written
+     */
     bool dump_stage_summary(const std::string &path, const DebugData &debug)
     {
         std::ofstream out(path);
@@ -181,7 +250,12 @@ namespace pan
      * used to check the GPU versions stage by stage): keypoints_A/B.bin, desc_A/B.bin,
      * matches.bin. Text: H.txt and summary.txt.
      *
-     * @return false if any file could not be written
+     * @param dir    output folder (created if missing)
+     * @param A      left input image
+     * @param B      right input image
+     * @param pano   panorama to save
+     * @param debug  intermediate results of the run
+     * @return       false if any file could not be written
      */
     bool dump_debug_outputs(const std::string &dir, const Image &A, const Image &B,
                             const Image &pano, const DebugData &debug)

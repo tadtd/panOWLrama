@@ -19,7 +19,8 @@ namespace pan
      * Stages 1-3 run on A and then on B, and both times are summed. Stage 6 runs only
      * if RANSAC found at least params::MIN_INLIERS inliers. h2d and d2h are zero on the CPU.
      *
-     * @param A, B   left and right input images
+     * @param A      left input image
+     * @param B      right input image
      * @param out    panorama (valid only when true is returned)
      * @param t      per-stage times in milliseconds
      * @param debug  optional; receives keypoints, descriptors, matches, H and inlier count

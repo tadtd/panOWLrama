@@ -17,7 +17,13 @@
 
 namespace pan
 {
-    /** @brief Hamming distance between two 256-bit descriptors (XOR + popcount over 8 words). */
+    /**
+     * @brief Hamming distance between two 256-bit descriptors (XOR + popcount over 8 words).
+     *
+     * @param a  first descriptor
+     * @param b  second descriptor
+     * @return   number of differing bits, in [0, 256]
+     */
     int hamming(const Desc &a, const Desc &b)
     {
         int d = 0;
@@ -48,7 +54,9 @@ namespace pan
      *  - A's descriptor is also the best match of its partner in B (cross-check).
      * Ties always go to the lower index, so the result is deterministic.
      *
-     * @return accepted matches, ordered by ia
+     * @param A  descriptors of image A
+     * @param B  descriptors of image B
+     * @return   accepted matches, ordered by ia (empty if A or B is empty, or B has one descriptor)
      */
     std::vector<Match> match_descriptors(const std::vector<Desc> &A, const std::vector<Desc> &B)
     {

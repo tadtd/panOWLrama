@@ -15,10 +15,18 @@
 
 namespace pan
 {
-    // Seed 0 is replaced by a fixed non-zero constant.
+    /**
+     * @brief Creates the generator.
+     *
+     * @param seed  initial state; 0 is replaced by a fixed non-zero constant
+     */
     Rng::Rng(uint64_t seed) : state(seed ? seed : 0x9e3779b97f4a7c15ULL) {}
 
-    // One splitmix64 step; returns the upper 32 bits.
+    /**
+     * @brief Advances the generator by one splitmix64 step.
+     *
+     * @return the upper 32 bits of the output
+     */
     uint32_t Rng::next_u32()
     {
         uint64_t z = (state += 0x9e3779b97f4a7c15ULL);
@@ -27,7 +35,13 @@ namespace pan
         return static_cast<uint32_t>((z ^ (z >> 31)) >> 32);
     }
 
-    // Uniform integer in [lo, hi] without modulo bias (rejection sampling).
+    /**
+     * @brief Draws a uniform integer without modulo bias (rejection sampling).
+     *
+     * @param lo  lowest value, inclusive
+     * @param hi  highest value, inclusive
+     * @return    value in [lo, hi]; lo if hi <= lo
+     */
     int Rng::uniform_int(int lo, int hi)
     {
         if (hi <= lo)
@@ -49,7 +63,11 @@ namespace pan
      * between standard libraries, so every version and compiler tests exactly the same
      * samples for a given seed and number of matches.
      *
-     * @return idx holds n_samples * 4 indices in [0, n_matches); no samples if n_matches < 4
+     * @param n_matches  number of matches to sample from
+     * @param T          number of hypotheses
+     * @param seed       PRNG seed, combined with n_matches
+     * @return           idx holds n_samples * 4 indices in [0, n_matches); no samples if
+     *                   n_matches < 4 or T <= 0
      */
     SampleSet generate_samples(int n_matches, int T, uint64_t seed)
     {
