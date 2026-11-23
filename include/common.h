@@ -3,7 +3,7 @@
  * @brief Data types shared by every version of the pipeline.
  *        Images are flat row-major arrays: pixel (x, y) is at index y * w + x (see idx()).
  *
- * Authors: Đỗ Tiến Đạt (23120119)
+ * Authors: Đỗ Tiến Đạt
  * References:
  */
 
@@ -13,6 +13,13 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+
+// Marks a function usable on both the CPU and the GPU; empty when compiled with g++.
+#if defined(__CUDACC__)
+#define PAN_HD __host__ __device__
+#else
+#define PAN_HD
+#endif
 
 namespace pan
 {
@@ -96,7 +103,7 @@ namespace pan
      * @param w  image width in pixels
      * @return   y * w + x
      */
-    inline int idx(int x, int y, int w)
+    PAN_HD inline int idx(int x, int y, int w)
     {
         return y * w + x;
     }

@@ -2,7 +2,7 @@
  * @file debug_io.cpp
  * @brief Debug overlays (keypoints, matches) and binary/text dumps of intermediate results.
  *
- * Authors: Đỗ Tiến Đạt (23120119)
+ * Authors: Đỗ Tiến Đạt
  * References:
  *   - J. E. Bresenham, "Algorithm for Computer Control of a Digital Plotter", IBM Systems Journal 4(1), 1965.
  */

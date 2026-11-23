@@ -2,7 +2,7 @@
  * @file timer.cpp
  * @brief CSV output and summaries of the per-stage times.
  *
- * Authors: Đỗ Tiến Đạt (23120119)
+ * Authors: Đỗ Tiến Đạt
  * References:
  */
 

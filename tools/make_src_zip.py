@@ -2,7 +2,8 @@
 """Pack the project into src.zip for the submission (GroupXX_Midterm.zip -> src/).
 
 The zip has one top-level folder, src/, holding everything needed to build with `make`:
-Makefile, include/, src/, third_party/, tests/. Build outputs are left out.
+Makefile, include/, src/, third_party/, tests/, plus tools/compare.py for the evaluation notebook.
+Build outputs are left out.
 
 usage: python tools/make_src_zip.py [--out src.zip]
 """
@@ -14,7 +15,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-INCLUDE = ["Makefile", "README.md", "include", "src", "third_party", "tests"]
+INCLUDE = ["Makefile", "README.md", "include", "src", "third_party", "tests", "tools/compare.py"]
 SOURCE_EXT = {".c", ".cpp", ".cu", ".h", ".hpp", ".cuh"}
 
 

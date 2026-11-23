@@ -9,10 +9,13 @@ panOWLrama is a panorama stitcher for a parallel programming course. It turns tw
 ```sh
 make                # build stitch and synth_check (g++ -O3 -std=c++17)
 make test           # build and run tests/test_common
-make clean
-./stitch <left> <right> <out> --version 0 [--runs N] [--debug] [--dump-dir DIR] [--no-csv]
-./synth_check dataset/processed/medium/<pair>_A.png results/synthetic
+make cuda           # build stitch and synth_check with every version, plus tests/test_cuda (nvcc)
+make clean          # also needed before going back from make cuda to make
+./stitch <left> <right> <out> --version 0|1|2|3 [--runs N] [--debug] [--dump-dir DIR] [--no-csv] [--kernel-times FILE] [--opts all|none|NAME,...]
+./synth_check dataset/processed/medium/<pair>_A.png results/synthetic [--version 0|1|2|3]
 ```
+
+The development machine has no usable GPU: anything that runs GPU code (`--version 1|2|3`, `tests/test_cuda`, the notebooks) runs on Colab only.
 
 Python tools use `uv` (`uv run tools/compare.py`). The platform is Windows with Git Bash or PowerShell, so keep the Makefile and scripts working there.
 
@@ -23,6 +26,9 @@ Python tools use `uv` (`uv run tools/compare.py`). The platform is Windows with 
 | `include/` | Public headers. `params.h` holds all tunable constants; `common.h` holds shared structs |
 | `src/common/` | Code shared by every version (I/O, timing, CLI, homography math, ORB pattern, RANSAC samples) |
 | `src/v0_sequential/` | V0 pipeline stages |
+| `src/v1_cuda/` | V1 pipeline stages (basic CUDA). Read `PLAN_V1.md` before changing one |
+| `src/v2_cuda/` | V2 pipeline stages (kernel-level optimization), each behind an `--opts` switch. Read `PLAN_V2.md` before changing one |
+| `src/v3_cuda/` | V3 pipeline (pipeline-level optimization: pinned memory, streams, fewer syncs, CUB), each change behind an `--opts` switch. Must stay byte-identical to V2 best. Read `PLAN_V3.md` before changing it |
 | `src/tools/`, `tools/` | C++ and Python verification and packaging tools |
 | `tests/` | Unit tests: plain C++ with asserts, no framework |
 | `third_party/` | Vendored `stb` headers. Never edit |
@@ -59,7 +65,7 @@ Every C++ file starts with this header. Add a citation under `References` whenev
  * @file match.cpp
  * @brief One line on what this file does.
  *
- * Authors: <name> (<student id>)
+ * Authors: <name>
  * References:
  *   - <citation>
  */
@@ -86,7 +92,7 @@ Every version must reproduce V0, so these rules are not optional:
   - integer ratio test
   - 30 quantized orientation bins with pre-rotated tables
   - clamped borders
-  - `float` in hypothesis scoring, `double` in the final refit
+  - `double` throughout RANSAC (4-point solve, hypothesis scoring and refit)
 - **Failure:** check every file load and parameter and report errors clearly. Too few matches or a bad homography is a reported result, not a crash, because the challenging pair needs it for failure analysis.
 
 ## Timing

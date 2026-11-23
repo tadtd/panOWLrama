@@ -2,7 +2,7 @@
  * @file ransac_samples.h
  * @brief Deterministic PRNG and pre-generated RANSAC samples, shared by every version.
  *
- * Authors: Đỗ Tiến Đạt (23120119)
+ * Authors: Đỗ Tiến Đạt
  * References:
  */
 

@@ -2,7 +2,7 @@
  * @file keypoints.cpp
  * @brief Stage 2 of V0: Harris corners, non-maximum suppression and top-K selection.
  *
- * Authors: Đàm Tiến Đạt (23120118)
+ * Authors: Đàm Tiến Đạt
  * References:
  *   - C. Harris and M. Stephens, "A Combined Corner and Edge Detector", Proc. 4th Alvey Vision Conference, 1988.
  *   - I. Sobel and G. Feldman, "A 3x3 Isotropic Gradient Operator for Image Processing", Stanford AI Project, 1968 (Sobel operator).

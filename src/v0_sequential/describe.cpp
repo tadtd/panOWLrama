@@ -2,7 +2,7 @@
  * @file describe.cpp
  * @brief Stage 3 of V0: keypoint orientation and rotated BRIEF descriptors (ORB-style).
  *
- * Authors: Tống Thanh Phúc (23120158)
+ * Authors: Tống Thanh Phúc
  * References:
  *   - M. Calonder, V. Lepetit, C. Strecha and P. Fua, "BRIEF: Binary Robust Independent Elementary Features",
  *     ECCV 2010.

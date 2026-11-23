@@ -2,7 +2,7 @@
  * @file ransac_samples.cpp
  * @brief Deterministic PRNG (splitmix64) and pre-generated RANSAC samples.
  *
- * Authors: Đỗ Tiến Đạt (23120119)
+ * Authors: Đỗ Tiến Đạt
  * References:
  *   - Code adapted from S. Vigna, splitmix64.c (2015, public domain), https://prng.di.unimi.it/splitmix64.c
  *     (same constants and shifts; we return the upper 32 bits).

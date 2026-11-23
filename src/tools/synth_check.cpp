@@ -1,14 +1,15 @@
 /**
  * @file synth_check.cpp
- * @brief synth_check: correctness check of V0 against a known homography.
+ * @brief synth_check: correctness check of a version against a known homography.
  *        Builds a synthetic image B from A with a ground-truth H (B -> A, same convention as the
- *        pipeline), runs the V0 pipeline once, and prints the max corner error of the estimated H.
+ *        pipeline), runs the chosen version once (V2 and V3 with their default switches), and
+ *        prints the max corner error of the estimated H.
  *
- * usage: synth_check <image_A> <out_dir>
+ * usage: synth_check <image_A> <out_dir> [--version 0|1|2|3]
  * output (stdout): one CSV row  size,kp_a,kp_b,matches,inliers,max_corner_error_px
  * files: <out_dir>/B.png, panorama.png, H_true.txt, H_est.txt
  *
- * Authors: Đỗ Tiến Đạt (23120119)
+ * Authors: Đỗ Tiến Đạt
  * References:
  */
 
@@ -16,6 +17,11 @@
 #include "homography_math.h"
 #include "image_io.h"
 #include "v0_sequential.h"
+#ifdef PAN_WITH_CUDA
+#include "v1_cuda.h"
+#include "v2_cuda.h"
+#include "v3_cuda.h"
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -82,15 +88,27 @@ namespace
  * @brief Runs the synthetic check and prints its CSV row (see the file header for the output).
  *
  * @param argc  argument count
- * @param argv  arguments: <image_A> <out_dir>
+ * @param argv  arguments: <image_A> <out_dir> [--version 0|1|2|3]
  * @return      0 on success, 2 on wrong usage, 1 if the image could not be loaded or stitching failed
  */
 int main(int argc, char **argv)
 {
-    if (argc != 3)
+    const std::string version = argc == 5 && std::string(argv[3]) == "--version" ? argv[4] : "0";
+    if ((argc != 3 && argc != 5) || (argc == 5 && std::string(argv[3]) != "--version") ||
+        (version != "0" && version != "1" && version != "2" && version != "3"))
     {
-        std::cerr << "usage: " << argv[0] << " <image_A> <out_dir>\n";
+        std::cerr << "usage: " << argv[0] << " <image_A> <out_dir> [--version 0|1|2|3]\n";
         return 2;
+    }
+    bool (*run)(const Image &, const Image &, Image &, StageTimes &, DebugData *) = run_v0;
+    if (version != "0")
+    {
+#ifdef PAN_WITH_CUDA
+        run = version == "1" ? run_v1 : version == "2" ? run_v2 : run_v3;
+#else
+        std::cerr << "--version " << version << " needs the GPU build: this program was built without CUDA, use `make cuda`\n";
+        return 2;
+#endif
     }
     const std::string dir = argv[2];
     std::filesystem::create_directories(dir);
@@ -106,7 +124,11 @@ int main(int argc, char **argv)
     Image pano;
     StageTimes t;
     DebugData dbg;
-    const bool ok = run_v0(A, B, pano, t, &dbg);
+    const bool ok = run(A, B, pano, t, &dbg);
+#ifdef PAN_WITH_CUDA
+    // V3 page-locks A, B and the panorama; release them before they are freed.
+    v3_release_host();
+#endif
     if (ok)
     {
         save_image(dir + "/panorama.png", pano);

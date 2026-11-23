@@ -2,13 +2,14 @@
  * @file match.cpp
  * @brief Stage 4 of V0: brute-force Hamming matching with ratio test and cross-check.
  *
- * Authors: Tống Thanh Phúc (23120158)
+ * Authors: Tống Thanh Phúc
  * References:
  *   - D. G. Lowe, "Distinctive Image Features from Scale-Invariant Keypoints", IJCV 60(2), 2004 (ratio test).
  *   - P. Wegner, "A Technique for Counting Ones in a Binary Computer", Communications of the ACM 3(5), 1960 (portable popcount).
  */
 
 #include "v0_sequential.h"
+#include "hd_math.h"
 #include "params.h"
 
 #include <algorithm>
@@ -26,22 +27,7 @@ namespace pan
      */
     int hamming(const Desc &a, const Desc &b)
     {
-        int d = 0;
-        for (int i = 0; i < params::DESC_WORDS; ++i)
-        {
-#if defined(__GNUG__)
-            d += __builtin_popcount(a.w[i] ^ b.w[i]);
-#else
-            // Portable popcount: clear the lowest set bit until none is left.
-            uint32_t x = a.w[i] ^ b.w[i];
-            while (x)
-            {
-                x &= x - 1;
-                ++d;
-            }
-#endif
-        }
-        return d;
+        return hamming_hd(a, b);
     }
 
     /**

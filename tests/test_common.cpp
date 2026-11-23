@@ -2,10 +2,11 @@
  * @file test_common.cpp
  * @brief Unit tests of the shared helpers (run with `make test`).
  *
- * Authors: Đỗ Tiến Đạt (23120119)
+ * Authors: Đỗ Tiến Đạt
  * References:
  */
 
+#include "cli.h"
 #include "homography_math.h"
 #include "image_io.h"
 #include "orb_pattern.h"
@@ -16,6 +17,8 @@
 #include <cassert>
 #include <cmath>
 #include <iostream>
+#include <string>
+#include <vector>
 
 using namespace pan;
 
@@ -78,6 +81,21 @@ int main() {
     d2.w[0] = 1u;
     assert(hamming(d1, d1) == 0);
     assert(hamming(d1, d2) == 1);
+
+    // --opts switch lists (shared by V2 and V3).
+    const std::vector<std::string> names = {"a", "b", "c"};
+    const std::vector<bool> best = {true, false, true};
+    std::vector<bool> on;
+    std::string error;
+    assert(parse_switch_list("best", names, best, on, error) && on == best);
+    assert(parse_switch_list("all", names, best, on, error) && on == std::vector<bool>({true, true, true}));
+    assert(parse_switch_list("b", names, best, on, error) && on == std::vector<bool>({false, true, false}));
+    assert(parse_switch_list("-b", names, best, on, error) && on == std::vector<bool>({true, false, true}));
+    assert(parse_switch_list("best,b,-c", names, best, on, error) && on == std::vector<bool>({true, true, false}));
+    assert(parse_switch_list("none,c", names, best, on, error) && on == std::vector<bool>({false, false, true}));
+    const std::vector<bool> before = on;
+    assert(!parse_switch_list("a,bogus", names, best, on, error) && !error.empty() && on == before);
+    assert(!parse_switch_list(",", names, best, on, error));
 
     std::cout << "test_common passed\n";
     return 0;

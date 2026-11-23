@@ -2,12 +2,13 @@
  * @file preprocess.cpp
  * @brief Stage 1 of V0: RGB to grayscale and separable Gaussian blur.
  *
- * Authors: Đàm Tiến Đạt (23120118)
+ * Authors: Đàm Tiến Đạt
  * References:
  *   - ITU-R Recommendation BT.601 (luma weights 0.299, 0.587, 0.114).
  */
 
 #include "v0_sequential.h"
+#include "hd_math.h"
 #include "image_io.h"
 #include "params.h"
 
@@ -52,15 +53,7 @@ namespace pan
         constexpr int K = params::BLUR_KERNEL;
         constexpr int R = K / 2;
         std::array<float, K> kernel{};
-        float sum = 0.0f;
-        for (int i = -R; i <= R; ++i)
-        {
-            const float v = std::exp(-(i * i) / (2.0f * params::BLUR_SIGMA * params::BLUR_SIGMA));
-            kernel[i + R] = v;
-            sum += v;
-        }
-        for (float &v : kernel)
-            v /= sum;
+        gaussian_weights(kernel.data());
 
         // Horizontal pass: gray -> tmp.
         for (int y = 0; y < rgb.h; ++y)

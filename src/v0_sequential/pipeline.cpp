@@ -2,7 +2,7 @@
  * @file pipeline.cpp
  * @brief V0 pipeline: runs the six stages in order and times each one.
  *
- * Authors: Đỗ Tiến Đạt (23120119)
+ * Authors: Đỗ Tiến Đạt
  * References:
  */
 

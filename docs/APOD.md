@@ -98,7 +98,7 @@ Every optimization goes through a small loop of its own:
 | Memory | Shared-memory tiles with halos (blur, Harris, NMS); gray + blur fusion; RGBA `uchar4` loads; `__ldg`; tiled matching (B tiles in shared memory) | 2 |
 | Memory | Pinned host memory; overlapping H2D/D2H with compute; texture for the bilinear gather | 3 |
 | Compute | `__popc`; matching both directions in one pass; Harris products computed once per pixel | 2 |
-| Latency / parallelism | Warp per keypoint (`__ballot_sync`); warp per hypothesis (`__reduce_add_sync`); shared-memory match coordinates | 2 |
+| Latency / parallelism | Warp per keypoint (`__ballot_sync`); warp per hypothesis (`__shfl_down_sync` reduction); shared-memory match coordinates | 2 |
 | Launch / pipeline | Kernel fusion; CUB select and radix sort with preallocated temp storage; CUDA Graph; canvas size on the device | 3 |
 
 ### 3.3 Stop rule for a cycle

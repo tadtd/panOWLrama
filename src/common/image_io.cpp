@@ -2,7 +2,7 @@
  * @file image_io.cpp
  * @brief Image allocation, loading and saving.
  *
- * Authors: Đỗ Tiến Đạt (23120119)
+ * Authors: Đỗ Tiến Đạt
  * References:
  *   - Code used: stb_image.h v2.30 and stb_image_write.h v1.16 by Sean Barrett (MIT or public domain),
  *     https://github.com/nothings/stb, in third_party/ and called through their public API.

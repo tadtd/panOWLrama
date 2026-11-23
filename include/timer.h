@@ -2,7 +2,7 @@
  * @file timer.h
  * @brief CPU stopwatch and CSV output of the per-stage times.
  *
- * Authors: Đỗ Tiến Đạt (23120119)
+ * Authors: Đỗ Tiến Đạt
  * References:
  */
 

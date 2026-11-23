@@ -2,7 +2,7 @@
  * @file image_io.h
  * @brief Image allocation, loading and saving (through stb_image / stb_image_write).
  *
- * Authors: Đỗ Tiến Đạt (23120119)
+ * Authors: Đỗ Tiến Đạt
  * References:
  */
 

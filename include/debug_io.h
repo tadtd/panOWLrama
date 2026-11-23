@@ -2,7 +2,7 @@
  * @file debug_io.h
  * @brief Debug overlays and dumps of intermediate results.
  *
- * Authors: Đỗ Tiến Đạt (23120119)
+ * Authors: Đỗ Tiến Đạt
  * References:
  */
 

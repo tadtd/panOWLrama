@@ -2,8 +2,8 @@
  * @file params.h
  * @brief Every parameter of the pipeline, identical in all versions so that timings are comparable.
  *
- * Authors: Đỗ Tiến Đạt (23120119); the parameters of each stage were chosen by its owner
- *          (Đàm Tiến Đạt (23120118): stages 1-2, Tống Thanh Phúc (23120158): stages 3-4).
+ * Authors: Đỗ Tiến Đạt; the parameters of each stage were chosen by its owner
+ *          (Đàm Tiến Đạt: stages 1-2, Tống Thanh Phúc: stages 3-4).
  * References:
  */
 

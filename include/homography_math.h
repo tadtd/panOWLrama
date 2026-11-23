@@ -2,7 +2,7 @@
  * @file homography_math.h
  * @brief 3x3 homography math shared by every version (DLT, refit, inverse, canvas).
  *
- * Authors: Đỗ Tiến Đạt (23120119)
+ * Authors: Đỗ Tiến Đạt
  * References:
  */
 

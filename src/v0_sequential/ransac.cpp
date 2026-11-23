@@ -2,7 +2,7 @@
  * @file ransac.cpp
  * @brief Stage 5 of V0: homography estimation with RANSAC and a normalized DLT refit.
  *
- * Authors: Đỗ Tiến Đạt (23120119)
+ * Authors: Đỗ Tiến Đạt
  * References:
  *   - M. A. Fischler and R. C. Bolles, "Random Sample Consensus: A Paradigm for Model Fitting with Applications to
  *     Image Analysis and Automated Cartography", Communications of the ACM 24(6), 1981.

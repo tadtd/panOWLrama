@@ -2,7 +2,7 @@
  * @file orb_pattern.h
  * @brief Fixed BRIEF sampling pattern, pre-rotated into ANGLE_BINS orientations.
  *
- * Authors: Tống Thanh Phúc (23120158)
+ * Authors: Tống Thanh Phúc
  * References:
  */
 

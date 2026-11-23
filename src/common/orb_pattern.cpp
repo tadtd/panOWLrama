@@ -2,7 +2,7 @@
  * @file orb_pattern.cpp
  * @brief Fixed BRIEF sampling pattern and its 30 pre-rotated integer tables, shared by every version.
  *
- * Authors: Tống Thanh Phúc (23120158)
+ * Authors: Tống Thanh Phúc
  * References:
  *   - M. Calonder, V. Lepetit, C. Strecha and P. Fua, "BRIEF: Binary Robust Independent Elementary Features",
  *     ECCV 2010
@@ -13,6 +13,7 @@
  */
 
 #include "orb_pattern.h"
+#include "hd_math.h"
 #include "params.h"
 #include "ransac_samples.h"
 
@@ -124,14 +125,7 @@ namespace pan
      */
     int angle_to_bin(float theta_rad)
     {
-        constexpr float two_pi = 6.2831853071795864769f;
-        float t = std::fmod(theta_rad, two_pi);
-        if (t < 0.0f)
-            t += two_pi;
-        int bin = static_cast<int>(std::floor(t * params::ANGLE_BINS / two_pi + 0.5f));
-        if (bin >= params::ANGLE_BINS)
-            bin -= params::ANGLE_BINS;
-        return bin;
+        return angle_to_bin_hd(theta_rad);
     }
 
     /**

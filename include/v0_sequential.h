@@ -2,8 +2,8 @@
  * @file v0_sequential.h
  * @brief Stage functions of the sequential version (V0).
  *
- * Authors: Đàm Tiến Đạt (23120118) (stages 1-2), Tống Thanh Phúc (23120158) (stages 3-4),
- *          Đỗ Tiến Đạt (23120119) (stages 5-6, pipeline)
+ * Authors: Đàm Tiến Đạt (stages 1-2), Tống Thanh Phúc (stages 3-4),
+ *          Đỗ Tiến Đạt (stages 5-6, pipeline)
  * References:
  */
 
