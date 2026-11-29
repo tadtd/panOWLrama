@@ -124,12 +124,16 @@ namespace pan
             pinned_ranges().push_back({ptr, bytes});
         }
 
-        // Timed parts of a run. Stages 1-3 and the upload have one interval per image.
+        // Timed parts of a run. Stages 1-3 and the upload have one interval per image. Stage 2
+        // also has its two halves (front: Harris to the candidate count; back: sort and top-K),
+        // because the host issues the other image's front between them.
         enum Slot
         {
             SLOT_H2D,
             SLOT_PRE,
             SLOT_KP,
+            SLOT_KP_FRONT,
+            SLOT_KP_BACK,
             SLOT_DESC,
             SLOT_MATCH,
             SLOT_RANSAC,
@@ -236,9 +240,10 @@ namespace pan
              *        time one image waits for the other (for example B's upload queued behind A's
              *        on the single copy engine). It is the quantity V2 measures for stages 1-3,
              *        where A and B run one after the other. It still includes the slowdown when
-             *        A's and B's kernels share the SMs, and in keypoints the short gap while the
-             *        host reads the other image's candidate count. Use span() for the upload,
-             *        whose start event fires before the copy engine is free.
+             *        A's and B's kernels share the SMs. The interval must hold no wait for the
+             *        other image: for keypoints, sum the front and back halves instead of the
+             *        whole stage, whose interval holds the other image's front. Use span() for
+             *        the upload, whose start event fires before the copy engine is free.
              *
              * @param slot  timed part
              * @return      milliseconds, 0 if the part did not run
@@ -449,7 +454,9 @@ namespace pan
         for (int i = 0; i < 2; ++i)
         {
             clock.start(SLOT_KP, i, s[i]);
+            clock.start(SLOT_KP_FRONT, i, s[i]);
             has_candidates[i] = v3_detect_front(*img[i], st.img[i], opt, s[i], &st.box->count[i], &st.box->rmax[i]);
+            clock.stop(SLOT_KP_FRONT, i, s[i]);
         }
         for (int i = 0; i < 2; ++i)
         {
@@ -459,7 +466,9 @@ namespace pan
                 CUDA_CHECK(cudaStreamSynchronize(s[i]));
                 count = st.box->count[i];
             }
+            clock.start(SLOT_KP_BACK, i, s[i]);
             v3_detect_back(*img[i], st.img[i], opt, s[i], count);
+            clock.stop(SLOT_KP_BACK, i, s[i]);
             clock.stop(SLOT_KP, i, s[i]);
             clock.start(SLOT_DESC, i, s[i]);
             v3_describe(*img[i], ctx, s[i]);
@@ -507,7 +516,9 @@ namespace pan
         // breadth-first), so summing the two images would count them twice: use the span there.
         const bool two_streams = s[1] != s[0];
         t.pre = two_streams ? clock.own(SLOT_PRE) : clock.span(SLOT_PRE);
-        t.kp = two_streams ? clock.own(SLOT_KP) : clock.span(SLOT_KP);
+        // Keypoints: A's stream sits idle between its front and back halves while the host waits
+        // for B's front, so the whole-stage interval would count B's front twice; sum the halves.
+        t.kp = two_streams ? clock.own(SLOT_KP_FRONT) + clock.own(SLOT_KP_BACK) : clock.span(SLOT_KP);
         t.desc = two_streams ? clock.own(SLOT_DESC) : clock.span(SLOT_DESC);
         t.match = clock.span(SLOT_MATCH);
         t.ransac = clock.span(SLOT_RANSAC);
