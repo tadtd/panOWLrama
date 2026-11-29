@@ -228,6 +228,29 @@ namespace pan
                 }
                 return any ? last - first : 0.0;
             }
+
+            /**
+             * @brief Time a part took on its own streams: the length of A's interval plus the
+             *        length of B's. Each image's start event fires only when its own stream reaches
+             *        it, after that image's previous stage, so unlike span() this leaves out the
+             *        time one image waits for the other (for example B's upload queued behind A's
+             *        on the single copy engine). It is the quantity V2 measures for stages 1-3,
+             *        where A and B run one after the other. It still includes the slowdown when
+             *        A's and B's kernels share the SMs, and in keypoints the short gap while the
+             *        host reads the other image's candidate count. Use span() for the upload,
+             *        whose start event fires before the copy engine is free.
+             *
+             * @param slot  timed part
+             * @return      milliseconds, 0 if the part did not run
+             */
+            double own(Slot slot) const
+            {
+                double sum = 0.0;
+                for (int i = 0; i < 2; ++i)
+                    if (used[slot][i])
+                        sum += at(ev[slot][i][1]) - at(ev[slot][i][0]);
+                return sum;
+            }
         };
 
         /**
@@ -363,8 +386,11 @@ namespace pan
      * Every switch changes only how the work is issued, copied or synchronized, or is a kernel
      * with V2's arithmetic order, so the results are byte-identical to V2 best.
      *
-     * t_h2d and t_d2h cover the input images and the panorama only. With two streams, the
-     * stage times of A and B overlap, so the stages can add up to more than t_end_to_end.
+     * t_h2d and t_d2h cover the input images and the panorama only; t_h2d is the span from A's
+     * upload start to B's upload end. With two streams, the times of stages 1-3 are each image's
+     * own time on its stream, summed over A and B (StageClock::own), so they compare with V2's
+     * stage times and leave out waiting for the other image; with one stream they are spans. Because A's and B's work runs at the same time,
+     * the stages and copies can add up to more than t_end_to_end.
      *
      * @param A      left input image
      * @param B      right input image
@@ -477,9 +503,12 @@ namespace pan
         CUDA_CHECK(cudaEventSynchronize(clock.end));
 
         t.h2d = clock.span(SLOT_H2D);
-        t.pre = clock.span(SLOT_PRE);
-        t.kp = clock.span(SLOT_KP);
-        t.desc = clock.span(SLOT_DESC);
+        // With one stream, A's keypoint interval also holds B's first kernels (the work is issued
+        // breadth-first), so summing the two images would count them twice: use the span there.
+        const bool two_streams = s[1] != s[0];
+        t.pre = two_streams ? clock.own(SLOT_PRE) : clock.span(SLOT_PRE);
+        t.kp = two_streams ? clock.own(SLOT_KP) : clock.span(SLOT_KP);
+        t.desc = two_streams ? clock.own(SLOT_DESC) : clock.span(SLOT_DESC);
         t.match = clock.span(SLOT_MATCH);
         t.ransac = clock.span(SLOT_RANSAC);
         t.warp = clock.span(SLOT_WARP);
