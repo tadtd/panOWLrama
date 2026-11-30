@@ -1,0 +1,153 @@
+% ==============================================================================
+% 01-mo-dau.tex - Mục lục, bài toán, pipeline, dataset, kết quả nổi bật
+% ==============================================================================
+
+\begin{frame}{Nội dung trình bày}
+  \Speaker{\DTD}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Phần 1 -- Bài toán \& hướng tiếp cận}
+        \small Bài toán, pipeline 6 bước, dữ liệu, phương pháp
+      \end{block}
+      \begin{block}{Phần 2 -- Demo trên Colab}
+        \small Build, chạy V0--V3, kiểm tra với V0, profiling
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Phần 3 -- Hiệu năng \& phân tích}
+        \small V0 $\to$ V1 $\to$ V2 $\to$ V3: điểm nghẽn, ý tưởng, kết quả
+      \end{block}
+      \begin{block}{Phần 4 -- Tối ưu chính \& bài học}
+        \small Kết quả ghép ảnh, ca thất bại, bài học, hướng tiếp theo
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.3cm}
+  \NoticeBox{Mọi con số trong slide lấy từ output của notebook \texttt{PanOWLrama\_Final.ipynb}, chạy trên \textbf{Tesla T4} (Colab), cùng một phiên.}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+\begin{frame}{Bài toán: ghép hai ảnh thành một ảnh toàn cảnh}
+  \Speaker{\DTD}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{block}{Đầu vào \& đầu ra}
+        \small
+        \begin{itemize}
+          \item Hai ảnh \textbf{A} (trái), \textbf{B} (phải), chụp \textbf{tại cùng một chỗ}, chỉ \textbf{xoay} máy, chồng lấp 30--50\%.
+          \item Đầu ra: một ảnh rộng hơn, \textbf{khớp} ở vùng chồng lấp, \textbf{không lộ đường nối}.
+        \end{itemize}
+      \end{block}
+      \begin{block}{Vì sao chỉ cần một ma trận $3\times3$?}
+        \small Camera chỉ xoay $\Rightarrow$ điểm của B và điểm tương ứng trong A liên hệ qua một \textbf{homography}:
+        $\;(x_A, y_A, 1)^\top \sim H\,(x_B, y_B, 1)^\top$.\\[0.05cm]
+        $H$ có 8 bậc tự do $\Rightarrow$ 4 cặp điểm là đủ.
+      \end{block}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{images/pano_site2_outdoor.png}\\[0.1cm]
+      \scriptsize Ảnh toàn cảnh do V3 tạo ra (\texttt{site2\_outdoor}, 3840$\times$2160)
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+\begin{frame}{Pipeline 6 bước}
+  \Speaker{\DTD}
+  \centering
+  \begin{tikzpicture}[
+      st/.style={draw=Logo1, fill=light, rounded corners=4pt, minimum width=1.75cm, minimum height=0.85cm, align=center, font=\scriptsize},
+      st2/.style={draw=Logo2, fill=Logo2!15, rounded corners=4pt, minimum width=1.75cm, minimum height=0.85cm, align=center, font=\scriptsize},
+      io/.style={draw=mygreen, fill=mygreen!12, rounded corners=4pt, minimum width=1.3cm, minimum height=0.85cm, align=center, font=\scriptsize},
+      arr/.style={-{Stealth[length=2mm]}, thick, Logo1},
+      node distance=0.32cm]
+    \node[io] (a) {\textbf{Ảnh A}};
+    \node[st, right=of a] (p1) {\textbf{1} Tiền xử lý\\gray + blur};
+    \node[st, right=of p1] (k1) {\textbf{2} Keypoint\\Harris, NMS};
+    \node[st, right=of k1] (d1) {\textbf{3} Descriptor\\BRIEF xoay};
+    \node[io, below=0.75cm of a] (b) {\textbf{Ảnh B}};
+    \node[st, right=of b] (p2) {\textbf{1} Tiền xử lý};
+    \node[st, right=of p2] (k2) {\textbf{2} Keypoint};
+    \node[st, right=of k2] (d2) {\textbf{3} Descriptor};
+    \node[st2, anchor=west] (m) at ($(d1.east)!0.5!(d2.east) + (0.6,0)$) {\textbf{4} Match\\Hamming};
+    \node[st2, right=of m] (r) {\textbf{5} RANSAC\\homography};
+    \node[st2, right=of r] (w) {\textbf{6} Warp\\+ blend};
+    \node[io, below=0.6cm of w] (o) {\textbf{Panorama}};
+    \foreach \x/\y in {a/p1, p1/k1, k1/d1, b/p2, p2/k2, k2/d2, m/r, r/w, w/o}{\draw[arr] (\x) -- (\y);}
+    \draw[arr] (d1.east) -- ++(0.3,0) |- ([yshift=4pt]m.west);
+    \draw[arr] (d2.east) -- ++(0.3,0) |- ([yshift=-4pt]m.west);
+  \end{tikzpicture}
+
+  \vspace{0.35cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Bước 1--3: từng ảnh độc lập}
+        \small Có thể chạy song song A và B (hai CUDA stream ở V3).
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Bước 4--6: cần cả hai ảnh}
+        \small Bước 1, 2, 6 chạm mọi pixel; bước 3--5 chỉ xử lý $\le$ 2000 keypoint/ảnh.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+\begin{frame}{Dữ liệu tự chụp: 3 địa điểm + 1 cặp khó}
+  \Speaker{\TTP}
+  \footnotesize
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \renewcommand{\arraystretch}{1.05}
+      \begin{tabular}{p{2.1cm} p{5.6cm}}
+        \toprule
+        \textbf{Cặp ảnh} & \textbf{Cảnh \& đặc điểm} \\
+        \midrule
+        \texttt{site1\_indoor} & Phòng làm việc: bàn, màn hình, rèm; một bức tường trơn \\
+        \texttt{site2\_outdoor} & Công viên ven sông: cây, cỏ, vỉa hè; lá rung theo gió \\
+        \texttt{site3\_free} & Mái nhà nhìn từ tầng cao; cảnh xa, gần như phẳng \\
+        \rowcolor{myred!10}
+        \texttt{challenging} & Lối vào toà nhà \textbf{ban đêm}: nhiễu, tường trơn, đèn chỉ có ở B, đổi cân bằng trắng \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \begin{block}{Cách chụp \& chuẩn hoá}
+        \begin{itemize}
+          \item iPhone 11, camera chính 4032$\times$3024.
+          \item \textbf{Xoay tại chỗ}, không bước ngang (tránh thị sai).
+          \item Cắt 16:9, resize Lanczos ra 3 cỡ.
+        \end{itemize}
+      \end{block}
+      \vspace{0.1cm}
+      \scriptsize
+      \begin{tabular}{@{}lll@{}}
+        \toprule
+        \textbf{Bộ} & \textbf{Độ phân giải} & \textbf{Mục đích} \\
+        \midrule
+        small & 1280$\times$720 & debug \\
+        \rowcolor{light} medium & 1920$\times$1080 & \textbf{benchmark chính} \\
+        large & 3840$\times$2160 & mở rộng GPU \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+\begin{frame}{Kết quả nổi bật}
+  \Speaker{\DTD}
+  \centering
+  \MetricCard{142$\times$}{V3 so với V0 ở large\\(2798.6 ms $\to$ 19.7 ms)}\hfill
+  \MetricCard{6.13 ms}{V3 ở medium\\(V0: 758.6 ms)}\hfill
+  \MetricCard{12/12}{lượt chạy của mỗi bản GPU\\khớp V0 ở mọi bước}
+
+  \vspace{0.4cm}
+  \begin{block}{Cách làm: mỗi phiên bản tối ưu là một vòng APOD}
+    \centering\small
+    \textbf{Assess} (đo, tìm điểm nghẽn) $\to$ \textbf{Parallelize} $\to$ \textbf{Optimize} (một ý tưởng sau một công tắc \texttt{--opts}) $\to$ \textbf{Deploy} (chỉ giữ nếu nhanh hơn rõ so với nhiễu đo)
+  \end{block}
+  \TemplateTakeaway{V2 tối ưu \textbf{kernel}, V3 tối ưu \textbf{cách điều phối pipeline} -- cả hai đều xuất phát từ số đo.}
+\end{frame}

@@ -1,0 +1,71 @@
+% ==============================================================================
+% Phần bổ sung riêng cho slide panOWLrama (không sửa preamble gốc của template)
+% ==============================================================================
+
+\usepackage{listings}
+\usepgfplotslibrary{groupplots}
+
+% Khung mã nguồn CUDA/C++ theo bảng màu của template
+\lstdefinestyle{pancode}{
+  language=C++,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{primary}\bfseries,
+  commentstyle=\color{mygreen},
+  stringstyle=\color{myred},
+  backgroundcolor=\color{light},
+  frame=single,
+  rulecolor=\color{Logo1!40},
+  framesep=3pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  showstringspaces=false,
+  columns=fullflexible,
+  keepspaces=true,
+  morekeywords={__global__, __device__, __host__, __constant__, __shared__, constexpr, uint32_t}
+}
+\lstset{style=pancode}
+
+% Tiêu đề block có chiều cao cố định: dấu tiếng Việt chồng tầng (ể, ẫ, ổ...) làm
+% thanh tiêu đề cao hơn, khiến hai block đặt cạnh nhau bị lệch. Bản sao của template
+% "rounded" (beamerbaseauxtemplates.sty) với shadow như Madrid, thêm một strut.
+\newcommand{\BlockTitleStrut}{\vrule height 2.6ex depth 0.65ex width 0pt}
+\setbeamertemplate{block begin}{%
+  \par\vskip\medskipamount%
+  \begin{beamerboxesrounded}[upper=block title,lower=block body,shadow=true]%
+    {\raggedright\usebeamerfont*{block title}\BlockTitleStrut\insertblocktitle}%
+    \raggedright\usebeamerfont{block body}}
+\setbeamertemplate{block alerted begin}{%
+  \par\vskip\medskipamount%
+  \begin{beamerboxesrounded}[upper=block title alerted,lower=block body alerted,shadow=true]%
+    {\raggedright\usebeamerfont*{block title alerted}\BlockTitleStrut\insertblocktitle}%
+    \raggedright\usebeamerfont{block body alerted}}
+\setbeamertemplate{block example begin}{%
+  \par\vskip\medskipamount%
+  \begin{beamerboxesrounded}[upper=block title example,lower=block body example,shadow=true]%
+    {\raggedright\usebeamerfont*{block title example}\BlockTitleStrut\insertblocktitle}%
+    \raggedright\usebeamerfont{block body example}}
+
+% Thẻ tên người trình bày ở góc phải tiêu đề (để quay video theo kịch bản)
+\newcommand{\Speaker}[1]{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=north east, fill=Logo2, text=white, rounded corners=2pt,
+          inner sep=2.5pt, font=\tiny\bfseries] at ([xshift=-12pt, yshift=-5pt]current page.north east) {#1};
+  \end{tikzpicture}%
+}
+
+% Slide chuyển phần: tên phần + người trình bày
+\newcommand{\PartFrame}[3]{%
+  \begin{frame}[plain]
+    \centering
+    \vfill
+    {\color{Logo2}\Large\bfseries #1}\\[0.3cm]
+    {\color{dark}\huge\bfseries #2}\\[0.5cm]
+    {\color{mygrey}\small Trình bày: #3}
+    \vfill
+  \end{frame}%
+}
+
+% Tên rút gọn của 3 thành viên (hai bạn cùng tên Đạt nên ghi kèm họ)
+\newcommand{\DTD}{Đỗ Tiến Đạt}
+\newcommand{\DMD}{Đàm Tiến Đạt}
+\newcommand{\TTP}{Tống Thanh Phúc}

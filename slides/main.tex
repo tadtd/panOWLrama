@@ -1,0 +1,53 @@
+% ==============================================================================
+% panOWLrama - Slide thuyết trình đồ án cuối kỳ CSC14120 (Lập trình song song)
+% Dùng nguyên preamble của template/ (Madrid, màu Navy - Cyan, 16:9).
+% Biên dịch: xelatex -interaction=nonstopmode -halt-on-error main.tex (chạy 2 lần)
+% Mọi con số lấy từ output của notebooks/PanOWLrama_Final.ipynb (Tesla T4, Colab).
+% ==============================================================================
+
+\documentclass[aspectratio=169]{beamer}
+
+\input{preamble/packages}
+\input{preamble/settings}
+\input{preamble/extra}
+
+\input{content/00-title}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\section{Bài toán}
+\PartFrame{Phần 1}{Bài toán \& hướng tiếp cận}{\DTD{} $\cdot$ \TTP{} $\cdot$ \DMD}
+\input{content/01-mo-dau}
+
+\section{Phương pháp}
+\input{content/02-phuong-phap}
+
+\section{Demo}
+\input{content/02b-demo}
+
+\section{V0: tuần tự}
+\input{content/03-v0}
+
+\section{V1: CUDA cơ bản}
+\input{content/04-v1}
+
+\section{V2: tối ưu kernel}
+\input{content/05-v2}
+
+\section{V3: tối ưu pipeline}
+\input{content/06-v3}
+
+\section{So sánh tổng thể}
+\input{content/07-so-sanh}
+
+\section{Kết quả và ca thất bại}
+\input{content/08-ket-qua}
+
+\section{Kết luận}
+\input{content/09-ket-luan}
+
+\end{document}

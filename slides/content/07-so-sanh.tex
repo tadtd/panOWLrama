@@ -1,0 +1,101 @@
+% ==============================================================================
+% 07-so-sanh.tex - So sánh tổng thể V0-V3 trên mọi độ phân giải
+% ==============================================================================
+
+\begin{frame}{So sánh tổng thể: thời gian \& speedup}
+  \Speaker{\TTP}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          ybar, width=\linewidth, height=5.0cm, bar width=8pt,
+          ymin=0, ymax=165,
+          symbolic x coords={small, medium, large}, xtick=data,
+          ylabel={speedup so với V0 ($\times$)}, ylabel style={font=\scriptsize},
+          tick label style={font=\scriptsize},
+          legend style={at={(0.5,1.03)}, anchor=south, legend columns=3, draw=none, font=\tiny},
+          nodes near coords, nodes near coords style={font=\tiny, rotate=90, anchor=west},
+          enlarge x limits=0.25]
+          \addplot[fill=Logo2!45, draw=none] coordinates {(small,28.9) (medium,32.8) (large,36.5)};
+          \addplot[fill=Logo2, draw=none] coordinates {(small,66.5) (medium,70.4) (large,80.2)};
+          \addplot[fill=dark, draw=none] coordinates {(small,118.6) (medium,123.7) (large,142.2)};
+          \legend{V1, V2, V3}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \scriptsize
+      \textbf{Thời gian end-to-end trung bình (ms)}\\[0.05cm]
+      \begin{tabular}{lrrrr}
+        \toprule
+        & \textbf{V0} & \textbf{V1} & \textbf{V2} & \textbf{V3} \\
+        \midrule
+        small & 397.83 & 13.78 & 5.98 & \textbf{3.36} \\
+        medium & 758.64 & 23.10 & 10.77 & \textbf{6.13} \\
+        large & 2798.58 & 76.64 & 34.90 & \textbf{19.68} \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.2cm}
+      \textbf{Speedup so với phiên bản trước}\\[0.05cm]
+      \begin{tabular}{lrrr}
+        \toprule
+        & \textbf{V1/V0} & \textbf{V2/V1} & \textbf{V3/V2} \\
+        \midrule
+        small & 28.88 & 2.30 & 1.78 \\
+        medium & 32.84 & 2.15 & 1.76 \\
+        large & 36.51 & 2.20 & 1.77 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \TemplateTakeaway{Ảnh càng lớn, GPU càng có lợi: V3 nhanh hơn V0 \textbf{119$\times$ / 124$\times$ / 142$\times$}.}
+  \TemplateSource{Notebook mục 9; Tesla T4, cùng phiên; trung bình 3 cặp chuẩn}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+\begin{frame}{Phiên bản tốt nhất (V3): thời gian còn lại nằm ở đâu?}
+  \Speaker{\TTP}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          xbar, width=\linewidth, height=4.6cm, bar width=3.5pt,
+          xmode=log, log origin=infty, xmin=0.1, xmax=60,
+          symbolic y coords={d2h, h2d, warp, ransac, match, describe, keypoints, preprocess}, ytick=data,
+          xlabel={ms ở large (thang log)}, xlabel style={font=\scriptsize},
+          tick label style={font=\scriptsize},
+          legend style={at={(0.5,1.03)}, anchor=south, legend columns=3, draw=none, font=\tiny},
+          log ticks with fixed point, enlarge y limits=0.08]
+          \addplot[fill=Logo2!45, draw=none] coordinates {(1.90,preprocess) (5.78,keypoints) (1.15,describe) (1.37,match) (9.85,ransac) (31.74,warp) (11.53,h2d) (13.23,d2h)};
+          \addplot[fill=Logo2, draw=none] coordinates {(1.84,preprocess) (5.46,keypoints) (0.25,describe) (0.60,match) (1.29,ransac) (1.42,warp) (11.17,h2d) (12.79,d2h)};
+          \addplot[fill=dark, draw=none] coordinates {(3.91,preprocess) (7.16,keypoints) (0.38,describe) (0.69,match) (0.71,ransac) (1.50,warp) (6.03,h2d) (5.43,d2h)};
+          \legend{V1, V2, V3}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \scriptsize
+      \textbf{Kernel lâu nhất của V3 ở large}\\[0.05cm]
+      \begin{tabular}{llrr}
+        \toprule
+        \textbf{bước} & \textbf{kernel} & \textbf{ms} & \textbf{\%} \\
+        \midrule
+        keypoints & \texttt{harris} & 3.00 & 24.2 \\
+        warp & \texttt{warp\_f32} & 2.02 & 16.3 \\
+        keypoints & \texttt{nms} & 1.00 & 8.0 \\
+        keypoints & \texttt{sobel} & 0.94 & 7.6 \\
+        match & \texttt{match\_tiled} & 0.88 & 7.1 \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.2cm}
+      \begin{block}{Đọc biểu đồ}
+        \scriptsize Bước 1--3 của V3 = thời gian A + B trên hai stream, nên \textbf{không cộng được} thành end-to-end; lợi ích của V3 nằm ở end-to-end và timeline.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \TemplateTakeaway{Copy vẫn là phần lớn nhất (6.0 + 5.4 ms), kế đến là keypoint (Harris).}
+\end{frame}

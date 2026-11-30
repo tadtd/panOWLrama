@@ -1,0 +1,119 @@
+% ==============================================================================
+% 02-phuong-phap.tex - Phương pháp từng bước, tham số, tính tất định
+% ==============================================================================
+
+\begin{frame}{Bước 1--2: tiền xử lý \& phát hiện keypoint}
+  \Speaker{\DMD}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{1. Tiền xử lý}
+        \begin{itemize}
+          \item Grayscale: $0.299R + 0.587G + 0.114B$.
+          \item Gaussian blur \textbf{tách được}: 7 tap, $\sigma = 1.2$, biên kẹp (clamp).
+          \item $2\cdot7 = 14$ phép nhân-cộng/pixel thay vì $7^2 = 49$.
+        \end{itemize}
+        \small\textit{Chất lượng:} khử nhiễu để không sinh góc giả.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{2. Keypoint: Harris + NMS + top-K}
+        \begin{itemize}
+          \item Sobel, rồi $R = \det M - k\,(\operatorname{tr} M)^2$\\ (cửa sổ $5\times5$, $k = 0.04$).
+          \item Ngưỡng $10^{-4}\cdot R_{\max}$, NMS bán kính 4 ($9\times9$), lề 16 px.
+          \item Giữ \textbf{K = 2000} điểm tốt nhất.
+        \end{itemize}
+        \small\textit{Song song:} mỗi pixel một luồng; số ứng viên thay đổi $\Rightarrow$ cần nén (atomic) + sort.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \TemplateTakeaway{Bước 1--2 là \textbf{stencil trên từng pixel}: dễ song song, chi phí tăng theo độ phân giải.}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+\begin{frame}{Bước 3--4: descriptor \& matching}
+  \Speaker{\TTP}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{3. Descriptor kiểu ORB}
+        \begin{itemize}
+          \item Hướng từ \textbf{trọng tâm cường độ} (bán kính 15), lượng tử hoá vào \textbf{30 bin}.
+          \item BRIEF 256 bit với mẫu cố định, \textbf{xoay sẵn} thành 30 bảng.
+          \item Không cần $\sin/\cos$ mỗi keypoint; mẫu CPU và GPU giống hệt từng bit.
+        \end{itemize}
+        \small\textit{Vì sao không SIFT?} Hai ảnh chụp cùng chỗ, cùng zoom $\Rightarrow$ không cần bất biến tỉ lệ.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{4. Matching brute-force}
+        \begin{itemize}
+          \item Khoảng cách Hamming = XOR + \texttt{popcount} trên 8 từ 32 bit.
+          \item \textbf{Ratio test} của Lowe, tính bằng số nguyên: \texttt{4*d1 < 3*d2}.
+          \item \textbf{Cross-check}: chỉ giữ cặp chọn nhau.
+        \end{itemize}
+        \small\textit{Song song:} bài toán all-pairs giống nhân ma trận, hợp với \texttt{\_\_popc} + shared memory.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \TemplateTakeaway{Descriptor nhị phân 32 byte: rẻ để tính, rẻ để so -- hợp với GPU.}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+\begin{frame}{Bước 5--6: RANSAC \& warp + blend}
+  \Speaker{\DTD}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{5. RANSAC + DLT 4 điểm}
+        \begin{itemize}
+          \item \textbf{1024 giả thuyết}, mỗi cái từ 4 match ngẫu nhiên (seed cố định).
+          \item Giải hệ $8\times8$ bằng \texttt{double}, đếm inlier với ngưỡng 3 px.
+          \item Refit DLT chuẩn hoá Hartley trên inlier, 5 vòng.
+          \item $<$ 12 inlier $\Rightarrow$ \textbf{báo thất bại}, không xuất ảnh sai.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{6. Warp ngược + feathering}
+        \begin{itemize}
+          \item Canvas từ 4 góc của B qua $H$.
+          \item Mỗi pixel output: lấy A trực tiếp, lấy B qua $H^{-1}$ (bilinear).
+          \item Trộn theo khoảng cách tới biên mỗi ảnh:\\
+                \centering$\text{out} = \dfrac{w_a c_a + w_b c_b}{w_a + w_b}$
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \TemplateTakeaway{Các giả thuyết RANSAC độc lập nhau; warp là \textbf{gather} theo pixel, không xung đột ghi.}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+\begin{frame}{Tính tất định: mọi phiên bản phải tái tạo V0}
+  \Speaker{\DTD}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{block}{Quy tắc chung cho V0--V3}
+        \small
+        \begin{itemize}
+          \item Mọi tham số nằm trong \texttt{include/params.h}, giống nhau ở mọi phiên bản.
+          \item Hoà $\Rightarrow$ chọn \textbf{chỉ số nhỏ nhất} (NMS, top-K, match, giả thuyết tốt nhất).
+          \item Số ngẫu nhiên từ PRNG riêng có seed (\texttt{splitmix64}).
+          \item Ratio test bằng số nguyên; RANSAC toàn bộ \texttt{double}.
+          \item Hàm hình học dùng chung \texttt{\_\_host\_\_ \_\_device\_\_}, \texttt{nvcc -fmad=false}.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{exampleblock}{Nhờ vậy kiểm tra được từng bước}
+        \small
+        \begin{itemize}
+          \item Keypoint cùng vị trí: 100\%
+          \item Descriptor giống hệt: $\ge$ 99.9\%
+          \item Tập match trùng: $\ge$ 99\%
+          \item Sai số góc của $H$: $\le$ 0.1 px
+          \item PSNR panorama: $\ge$ 48 dB
+        \end{itemize}
+      \end{exampleblock}
+      \vspace{0.1cm}
+      \small\texttt{synth\_check} (B tạo từ A bằng $H$ đã biết): sai số góc V0 = \textbf{0.56 / 0.38 / 0.10 px} (small / medium / large).
+    \end{column}
+  \end{columns}
+\end{frame}

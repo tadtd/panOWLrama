@@ -1,0 +1,85 @@
+% ==============================================================================
+% 04-v1.tex - V1 CUDA cơ bản: ánh xạ luồng, kiểm tra, tốc độ, điểm nghẽn
+% ==============================================================================
+
+\begin{frame}{V1: mỗi đơn vị công việc một luồng}
+  \Speaker{\DMD}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.0}
+  \begin{tabular}{c >{\raggedright\arraybackslash}p{5.6cm} >{\raggedright\arraybackslash}p{7.0cm}}
+    \toprule
+    \textbf{\#} & \textbf{Kernel} & \textbf{Một luồng tính} \\
+    \midrule
+    1 & \texttt{gray}, \texttt{blur\_h}, \texttt{blur\_v} & một pixel (block $32\times8$, đọc coalesced) \\
+    2 & \texttt{sobel}, \texttt{harris}, \texttt{nms} + \texttt{thrust::sort} & một pixel; điểm sống sót lấy chỗ bằng \texttt{atomicAdd} \\
+    3 & \texttt{describe\_kernel} & một keypoint: hướng rồi 256 phép so \\
+    4 & \texttt{match\_ab}, \texttt{match\_ba}, \texttt{filter} & một descriptor: tốt nhất \& nhì; ratio + cross-check \\
+    5 & \texttt{ransac}, \texttt{inlier\_mark}, \texttt{refit} & một giả thuyết; refit trên \textbf{1 luồng} \\
+    6 & \texttt{warp\_kernel} & một pixel canvas, tính bằng \texttt{double} như V0 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.1cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Giữ thứ tự V0 dù dùng atomic}
+        \scriptsize Khoá 64 bit = (\textasciitilde điểm, chỉ số pixel) $\Rightarrow$ sort ra đúng thứ tự V0.\\
+        Giả thuyết tốt nhất: \texttt{atomicMax((count<<32) | (0xFFFFFFFF - s))} $\Rightarrow$ hoà thì chỉ số nhỏ thắng.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{exampleblock}{Kiểm tra với V0}
+        \scriptsize \textbf{12/12} lượt (4 cặp $\times$ 3 cỡ) đạt mọi ngưỡng: keypoint, descriptor, match giống 100\%, sai số góc $H$ = 0 px, \textbf{0 pixel} lệch quá 1 mức xám.
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+\begin{frame}{V1: tốc độ \& điểm nghẽn}
+  \Speaker{\DMD}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \small
+      \begin{tabular}{lrrr}
+        \toprule
+        & \textbf{small} & \textbf{medium} & \textbf{large} \\
+        \midrule
+        V1 (ms) & 13.78 & 23.10 & 76.64 \\
+        \rowcolor{light}\textbf{so với V0} & \textbf{28.9$\times$} & \textbf{32.8$\times$} & \textbf{36.5$\times$} \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.25cm}
+      \textbf{Tỉ trọng ở large:} warp 41.4\%, D2H 17.3\%, H2D 15.0\%, RANSAC 12.9\%.
+
+      \vspace{0.2cm}
+      \textbf{Kernel lâu nhất (large):}\\[0.05cm]
+      \scriptsize
+      \begin{tabular}{lrr}
+        \toprule
+        kernel & ms & \% kernel \\
+        \midrule
+        \texttt{warp\_kernel} & 46.76 & 53.9 \\
+        \texttt{refit\_kernel} (5 lần) & 23.35 & 26.9 \\
+        \texttt{ransac\_kernel} & 4.81 & 5.6 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{alertblock}{Nsight Compute trên \texttt{warp\_kernel}}
+        \small
+        \begin{itemize}
+          \item Compute (SM) throughput: \textbf{85.5\%}; pipeline dùng nhiều nhất là \textbf{FP64}.
+          \item DRAM throughput: chỉ \textbf{1.66\%}.
+          \item T4: FP32 : FP64 = \textbf{32 : 1}.
+        \end{itemize}
+        $\Rightarrow$ bị chặn bởi \textbf{tính toán double}, không phải bộ nhớ.
+      \end{alertblock}
+      \begin{alertblock}{RANSAC}
+        \small Chỉ 1024 luồng; refit chạy trên \textbf{1 luồng} + một lần copy về host mỗi vòng.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \TemplateSource{Notebook mục 6.4 và 7.1 (\texttt{--kernel-times}, \texttt{ncu --set full})}
+\end{frame}

@@ -1,0 +1,37 @@
+% ==============================================================================
+% 02b-demo.tex - Các bước demo trực tiếp trên Colab (Phần 2 của video)
+% ==============================================================================
+
+\PartFrame{Phần 2}{Demo chạy chương trình trên Colab}{\DTD{} $\cdot$ \DMD{} $\cdot$ \TTP}
+
+\begin{frame}[fragile]{Demo: một chương trình, bốn phiên bản}
+  \Speaker{\DTD}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+\begin{lstlisting}[language=bash]
+# Colab T4: upload src.zip, then build every version
+make cuda
+
+# Same pair, the version is chosen with --version
+./stitch A.png B.png out.png --version 0 --runs 5
+./stitch A.png B.png out.png --version 3 --runs 5
+
+# Dump every stage's output to compare with V0
+./stitch A.png B.png out.png --version 3 \
+         --debug --dump-dir dbg/
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \begin{block}{Trình tự demo}
+        \small
+        \begin{enumerate}
+          \item \textbf{\DTD}: build, chạy V0 và V3, xem panorama và dòng CSV thời gian.
+          \item \textbf{\DMD}: \texttt{--debug}, ảnh keypoint; Nsight Compute trên \texttt{warp\_kernel}.
+          \item \textbf{\TTP}: ảnh match inlier/outlier; bảng so với V0; cặp ảnh không liên quan.
+        \end{enumerate}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.15cm}
+  \NoticeBox{Đo theo quy định: CUDA event quanh từng bước, \texttt{std::chrono} cho V0, 1 lượt warm-up, $\ge$ 5 lượt đo; không tính đọc/ghi ảnh.}
+\end{frame}
