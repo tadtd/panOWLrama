@@ -3,7 +3,6 @@
 % ==============================================================================
 
 \begin{frame}{So sánh tổng thể: thời gian \& speedup}
-  \Speaker{\TTP}
   \begin{columns}[T]
     \begin{column}{0.52\textwidth}
       \centering
@@ -56,23 +55,25 @@
 
 % ------------------------------------------------------------------------------
 \begin{frame}{Phiên bản tốt nhất (V3): thời gian còn lại nằm ở đâu?}
-  \Speaker{\TTP}
   \begin{columns}[T]
     \begin{column}{0.50\textwidth}
       \centering
       \begin{tikzpicture}
         \begin{axis}[
-          xbar, width=\linewidth, height=4.6cm, bar width=3.5pt,
-          xmode=log, log origin=infty, xmin=0.1, xmax=60,
-          symbolic y coords={d2h, h2d, warp, ransac, match, describe, keypoints, preprocess}, ytick=data,
-          xlabel={ms ở large (thang log)}, xlabel style={font=\scriptsize},
-          tick label style={font=\scriptsize},
-          legend style={at={(0.5,1.03)}, anchor=south, legend columns=3, draw=none, font=\tiny},
-          log ticks with fixed point, enlarge y limits=0.08]
-          \addplot[fill=Logo2!45, draw=none] coordinates {(1.90,preprocess) (5.78,keypoints) (1.15,describe) (1.37,match) (9.85,ransac) (31.74,warp) (11.53,h2d) (13.23,d2h)};
-          \addplot[fill=Logo2, draw=none] coordinates {(1.84,preprocess) (5.46,keypoints) (0.25,describe) (0.60,match) (1.29,ransac) (1.42,warp) (11.17,h2d) (12.79,d2h)};
-          \addplot[fill=dark, draw=none] coordinates {(3.91,preprocess) (7.16,keypoints) (0.38,describe) (0.69,match) (0.71,ransac) (1.50,warp) (6.03,h2d) (5.43,d2h)};
-          \legend{V1, V2, V3}
+          xbar, bar shift=0pt, width=\linewidth, height=5.2cm, bar width=7pt,
+          xmin=0, xmax=9, axis x line*=bottom, axis y line*=left,
+          symbolic y coords={describe, match, ransac, warp, preprocess, d2h, h2d, keypoints},
+          ytick={describe, match, ransac, warp, preprocess, d2h, h2d, keypoints},
+          y tick label style={font=\scriptsize}, x tick label style={font=\tiny},
+          xlabel={ms, V3 ở large}, xlabel style={font=\scriptsize},
+          nodes near coords, nodes near coords style={font=\tiny, anchor=west},
+          point meta=explicit symbolic,
+          legend style={at={(0.98,0.02)}, anchor=south east, draw=none, font=\tiny, fill=none},
+          area legend,
+          enlarge y limits=0.07]
+          \addplot[fill=dark, draw=none] coordinates {(7.16,keypoints) [7.16] (3.91,preprocess) [3.91] (1.50,warp) [1.50] (0.71,ransac) [0.71] (0.69,match) [0.69] (0.38,describe) [0.38]};
+          \addplot[fill=Logo2, draw=none] coordinates {(6.03,h2d) [6.03] (5.43,d2h) [5.43]};
+          \legend{tính toán, copy}
         \end{axis}
       \end{tikzpicture}
     \end{column}
@@ -92,9 +93,6 @@
       \end{tabular}
 
       \vspace{0.2cm}
-      \begin{block}{Đọc biểu đồ}
-        \scriptsize Bước 1--3 của V3 = thời gian A + B trên hai stream, nên \textbf{không cộng được} thành end-to-end; lợi ích của V3 nằm ở end-to-end và timeline.
-      \end{block}
     \end{column}
   \end{columns}
   \TemplateTakeaway{Copy vẫn là phần lớn nhất (6.0 + 5.4 ms), kế đến là keypoint (Harris).}

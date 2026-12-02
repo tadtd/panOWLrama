@@ -3,7 +3,6 @@
 % ==============================================================================
 
 \begin{frame}{V1: mỗi đơn vị công việc một luồng}
-  \Speaker{\DMD}
   \footnotesize
   \renewcommand{\arraystretch}{1.0}
   \begin{tabular}{c >{\raggedright\arraybackslash}p{5.6cm} >{\raggedright\arraybackslash}p{7.0cm}}
@@ -37,7 +36,6 @@
 
 % ------------------------------------------------------------------------------
 \begin{frame}{V1: tốc độ \& điểm nghẽn}
-  \Speaker{\DMD}
   \begin{columns}[T]
     \begin{column}{0.46\textwidth}
       \small
@@ -70,16 +68,16 @@
       \begin{alertblock}{Nsight Compute trên \texttt{warp\_kernel}}
         \small
         \begin{itemize}
-          \item Compute (SM) throughput: \textbf{85.5\%}; pipeline dùng nhiều nhất là \textbf{FP64}.
-          \item DRAM throughput: chỉ \textbf{1.66\%}.
+          \item SM throughput \textbf{85.5\%}, chủ yếu \textbf{FP64}.
+          \item DRAM throughput chỉ \textbf{1.66\%}.
           \item T4: FP32 : FP64 = \textbf{32 : 1}.
         \end{itemize}
-        $\Rightarrow$ bị chặn bởi \textbf{tính toán double}, không phải bộ nhớ.
+        $\Rightarrow$ chặn bởi \textbf{tính toán double}.
       \end{alertblock}
       \begin{alertblock}{RANSAC}
-        \small Chỉ 1024 luồng; refit chạy trên \textbf{1 luồng} + một lần copy về host mỗi vòng.
+        \small 1024 luồng; refit chạy \textbf{1 luồng} + copy về host mỗi vòng.
       \end{alertblock}
     \end{column}
   \end{columns}
-  \TemplateSource{Notebook mục 6.4 và 7.1 (\texttt{--kernel-times}, \texttt{ncu --set full})}
+  \TemplateSource{Notebook mục 6.4, 7.1}
 \end{frame}

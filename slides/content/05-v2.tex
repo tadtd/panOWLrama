@@ -3,7 +3,6 @@
 % ==============================================================================
 
 \begin{frame}{V2 -- ý tưởng: viết lại các kernel nóng}
-  \Speaker{\DTD{} $\cdot$ \TTP{} $\cdot$ \DMD}
   \scriptsize
   \renewcommand{\arraystretch}{1.12}
   \begin{tabular}{p{2.4cm} >{\raggedright\arraybackslash}p{5.0cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{2.6cm}}
@@ -27,7 +26,6 @@
 
 % ------------------------------------------------------------------------------
 \begin{frame}[fragile]{V2 -- cài đặt: ba đoạn mã chính}
-  \Speaker{\TTP}
 \begin{lstlisting}
 // warp_f32 (warp_blend.cu): float math, H^-1 from __constant__ memory
 if constexpr (F32) vb = apply_h_f(c_inv_f, wx, wy, bx, by);
@@ -48,7 +46,6 @@ const uint32_t bits = __ballot_sync(FULL_MASK, a < b);
 
 % ------------------------------------------------------------------------------
 \begin{frame}{V2 -- kết quả}
-  \Speaker{\DTD}
   \begin{columns}[T]
     \begin{column}{0.52\textwidth}
       \centering
@@ -91,7 +88,6 @@ const uint32_t bits = __ballot_sync(FULL_MASK, a < b);
 
 % ------------------------------------------------------------------------------
 \begin{frame}{V2 -- phân tích}
-  \Speaker{\DMD}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
       \begin{exampleblock}{Đúng như dự đoán (hoặc hơn)}

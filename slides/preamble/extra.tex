@@ -45,22 +45,13 @@
     {\raggedright\usebeamerfont*{block title example}\BlockTitleStrut\insertblocktitle}%
     \raggedright\usebeamerfont{block body example}}
 
-% Thẻ tên người trình bày ở góc phải tiêu đề (để quay video theo kịch bản)
-\newcommand{\Speaker}[1]{%
-  \begin{tikzpicture}[remember picture, overlay]
-    \node[anchor=north east, fill=Logo2, text=white, rounded corners=2pt,
-          inner sep=2.5pt, font=\tiny\bfseries] at ([xshift=-12pt, yshift=-5pt]current page.north east) {#1};
-  \end{tikzpicture}%
-}
-
-% Slide chuyển phần: tên phần + người trình bày
-\newcommand{\PartFrame}[3]{%
-  \begin{frame}[plain]
+% Slide chuyển phần: [nhãn để \hyperlink từ mục lục] + số phần + tên phần
+\newcommand{\PartFrame}[3][]{%
+  \begin{frame}[plain,label=#1]
     \centering
     \vfill
-    {\color{Logo2}\Large\bfseries #1}\\[0.3cm]
-    {\color{dark}\huge\bfseries #2}\\[0.5cm]
-    {\color{mygrey}\small Trình bày: #3}
+    {\color{Logo2}\Large\bfseries #2}\\[0.3cm]
+    {\color{dark}\huge\bfseries #3}
     \vfill
   \end{frame}%
 }

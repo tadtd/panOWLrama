@@ -75,7 +75,7 @@
   \begin{center}%
     \colorbox{light}{%
       \parbox{0.92\linewidth}{%
-        \centering\textbf{\textcolor{Logo1}{Thông điệp chính:}} #1%
+        \centering #1%
       }%
     }%
   \end{center}%
@@ -92,11 +92,15 @@
 }
 
 % Thẻ thống kê KPI / Metric nổi bật
+% Bọc trong minipage để nhiều thẻ nằm cạnh nhau trên cùng một hàng
+% (beamercolorbox đứng một mình là hộp cấp đoạn, \hfill không xếp ngang được).
 \newcommand{\MetricCard}[2]{%
-  \begin{beamercolorbox}[wd=0.30\textwidth, rounded=true, center, sep=0.55em]{block body}%
-    \textcolor{Logo2}{\Large\bfseries #1}\\[-2pt]%
+  \begin{minipage}[t]{0.31\textwidth}%
+  \begin{beamercolorbox}[wd=\linewidth, rounded=true, center, sep=0.55em]{block body}%
+    \textcolor{Logo2}{\Large\bfseries #1}\\[3pt]%
     \scriptsize\textcolor{dark}{#2}%
   \end{beamercolorbox}%
+  \end{minipage}%
 }
 
 % Hộp ghi chú / nhận xét nổi bật
