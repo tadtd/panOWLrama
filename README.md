@@ -92,7 +92,7 @@ Drive folder, or from an uploaded `dataset.zip`.
   reason, for example `stitching failed: ... inliers=4 (need >= 12)`, writes no panorama and exits
   with a non-zero code.
 - **Typical times on a Colab T4** (end to end, mean over the three standard pairs, medium 1920×1080):
-  V0 about 760 ms, V1 about 23 ms, V2 about 11 ms, V3 about 6 ms. Times vary with the GPU clock;
+  V0 about 730 ms, V1 about 21 ms, V2 about 10 ms, V3 about 6 ms. Times vary with the GPU clock;
   the report notebook prints the exact numbers of its own session.
 - **Correctness:** V1 gives the same keypoints, descriptors, matches and homography as V0. V2's
   `warp_f32` changes a handful of panorama pixels by more than one gray level (PSNR far above 48 dB).

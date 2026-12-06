@@ -47,7 +47,7 @@ The notebook builds the program from `src.zip` (no code is written inside the no
    1. unzips the code into `/content/src` and the dataset into `/content/src/dataset`;
    2. prints the GPU, CPU and compiler, and builds every version with `make cuda`;
    3. runs `stitch` for V0–V3 on every pair at the three resolutions (one untimed warm-up run,
-      then 5 timed runs for V0 and 10 for V1–V3) and checks each version against V0 stage by stage;
+      then 5 timed runs per version) and checks each version against V0 stage by stage;
    4. profiles V1–V3 (per-kernel times, Nsight Compute, Nsight Systems) and shows the comparison
       tables, charts, results gallery and failure cases.
 
