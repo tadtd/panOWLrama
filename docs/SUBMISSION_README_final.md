@@ -15,11 +15,16 @@ V0 sequential C++, V1 basic CUDA, V2 kernel-level optimization, V3 pipeline-leve
 | `GroupXX_Final.pdf` | The same report exported to PDF |
 | `GroupXX_Slides.pdf` | Presentation slides |
 | `src.zip` | The source code, packed as the notebook expects it |
-| `src/` | The same source code unpacked: `Makefile`, `README.md`, `include/`, `src/`, `third_party/`, `tests/`, `tools/compare.py` |
+| `src/` | The same source code unpacked: `Makefile`, `README.md`, `include/`, `src/`, `third_party/`, `tests/`, `tools/compare.py`, `notebooks/PanOWLrama_Demo.ipynb` |
 | `README.md` | This file |
 
 `src/README.md` describes the program itself: hardware and software requirements, build commands,
 command-line options and expected outputs.
+
+`src/notebooks/PanOWLrama_Demo.ipynb` is the short Colab notebook used for the live demonstration
+in the video: it builds the program, runs V0 and V3 on one pair and shows the panorama, the
+keypoints and the matches. It is set up like the report: upload `src.zip` to `/content` and run
+it on a T4 GPU runtime.
 
 The Drive folder contains `dataset.zip` (`dataset/processed/{small,medium,large}/<pair>_{A,B}.png`
 and `manifest.csv`): three standard pairs (indoor, outdoor, free choice) and one challenging pair,
