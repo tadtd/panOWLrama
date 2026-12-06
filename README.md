@@ -11,7 +11,7 @@ oriented BRIEF descriptors, Hamming matching, RANSAC homography, warp + featheri
 | V2 | Kernel-level optimization | V1's pipeline with rewritten hot kernels (`warp_f32`, `ransac_warp`, `refit_fast`, `match_tiled`, `describe_warp`) |
 | V3 | Pipeline-level optimization | V2's kernels with pinned memory, two CUDA streams and a split RANSAC (`pinned`, `streams`, `ransac_split`) |
 
-**Presentation video:** _link to be added_ (YouTube, unlisted)
+**Presentation video:** https://youtu.be/BuAsuwAFyy8 (YouTube, unlisted)
 
 **Report:** `notebooks/PanOWLrama_Final.ipynb` (runs on Google Colab, see below).
 
