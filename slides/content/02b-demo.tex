@@ -1,0 +1,36 @@
+% ==============================================================================
+% 02b-demo.tex - Các bước demo trực tiếp trên Colab (Phần 2 của video)
+% ==============================================================================
+
+\PartFrame[part2]{Phần 2}{Demo chạy chương trình trên Colab}
+
+\begin{frame}[fragile]{Demo: một chương trình, bốn phiên bản}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+\begin{lstlisting}[language=bash]
+# Colab T4: upload src.zip, then build every version
+make cuda
+
+# Same pair, the version is chosen with --version
+./stitch A.png B.png out.png --version 0 --runs 5
+./stitch A.png B.png out.png --version 3 --runs 5
+
+# Dump every stage's output to compare with V0
+./stitch A.png B.png out.png --version 3 \
+         --debug --dump-dir dbg/
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \begin{block}{Trình tự demo}
+        \small
+        \begin{enumerate}
+          \item Build, chạy V0 và V3; xem panorama và dòng CSV thời gian.
+          \item \texttt{--debug}: ảnh keypoint, ảnh match inlier/outlier.
+          \item So khớp với V0; cặp ảnh không liên quan.
+          \item Nsight Compute trên \texttt{warp\_kernel}.
+        \end{enumerate}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.15cm}
+\end{frame}

@@ -1,0 +1,52 @@
+% ==============================================================================
+% Preamble Packages - Tương thích tối đa cho cả pdfLaTeX và XeLaTeX
+% Kế thừa hệ package nền tảng từ Slide LV-Face
+% ==============================================================================
+
+\usepackage{iftex}
+
+% Kiểm tra engine biên dịch để cấu hình font tiếng Việt phù hợp
+\ifXeTeX
+  \usepackage{fontspec}
+  % Dùng Arial nếu máy có sẵn, fallback sang TeX Gyre Heros (clone Helvetica/Arial)
+  \IfFontExistsTF{Arial}{
+    \setmainfont{Arial}
+    \setsansfont{Arial}
+  }{
+    \setmainfont{TeX Gyre Heros}
+    \setsansfont{TeX Gyre Heros}
+  }
+  \usepackage[vietnamese]{babel}
+\else
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5]{fontenc}
+  \usepackage[vietnamese]{babel}
+\fi
+
+% Gói hỗ trợ hình ảnh và đồ họa vector TikZ
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{pdfpages}
+\usepackage{comment}
+\usetikzlibrary{positioning, arrows.meta, shapes, calc, shapes.geometric, fit, backgrounds}
+
+% Gói hỗ trợ toán học
+\usepackage{amsmath, amssymb, amsfonts}
+
+% Gói trình bày thuật toán / mã giả
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+% Gói bảng biểu và màu sắc chuyên nghiệp
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{multirow}
+
+% Gói vẽ biểu đồ vector chính xác cao pgfplots
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18, compat/show suggested version=false}
+
+% Gói liên kết hyperlink
+\usepackage{hyperref}

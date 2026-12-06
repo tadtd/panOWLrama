@@ -1,0 +1,114 @@
+% ==============================================================================
+% 05-v2.tex - V2 tối ưu kernel: ý tưởng, cài đặt, kết quả, phân tích
+% ==============================================================================
+
+\begin{frame}{V2 -- ý tưởng: viết lại các kernel nóng}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{p{2.4cm} >{\raggedright\arraybackslash}p{5.0cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{2.6cm}}
+    \toprule
+    \textbf{Công tắc} & \textbf{Ý tưởng} & \textbf{Dự đoán trước} & \textbf{Kết quả} \\
+    \midrule
+    \rowcolor{light}\texttt{warp\_f32} & Toán warp bằng \texttt{float}, $H^{-1}$ trong \texttt{\_\_constant\_\_} & warp $\ge$ 4$\times$ & \textbf{19--22$\times$}, giữ \\
+    \rowcolor{light}\texttt{ransac\_warp} & Một warp/giả thuyết, match trong shared mem, cộng bằng shuffle & RANSAC vài lần & \multirow{2}{2.6cm}{\textbf{4.1--7.6$\times$}, giữ} \\
+    \rowcolor{light}\texttt{refit\_fast} & Refit trên host bằng đúng code V0, 1 lần copy & bỏ refit 1 luồng & \\
+    \rowcolor{light}\texttt{describe\_warp} & Một warp/keypoint, \texttt{\_\_ballot\_sync} tạo bit & $\sim$3$\times$ & \textbf{4.6--5.5$\times$}, giữ \\
+    \rowcolor{light}\texttt{match\_tiled} & Descriptor B trong shared mem, hai chiều trong một lượt & $\sim$2$\times$ & \textbf{1.9--2.3$\times$}, giữ \\
+    \texttt{harris/nms\_tiled} & Tile + halo trong shared memory & 1.5--2$\times$ & không lợi, bỏ \\
+    \texttt{gray\_blur\_tiled} & Gộp gray + blur ngang & $\sim$1.5$\times$ & không lợi, bỏ \\
+    \texttt{warp\_mem} & B lưu \texttt{uchar4}, một \texttt{\_\_ldg} 4 byte & 10--30\% & không lợi, bỏ \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.1cm}
+  \TemplateTakeaway{Mỗi thay đổi nằm sau một công tắc \texttt{--opts}; \texttt{best} giữ 5 công tắc tô màu.}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+\begin{frame}[fragile]{V2 -- cài đặt: ba đoạn mã chính}
+\begin{lstlisting}
+// warp_f32 (warp_blend.cu): float math, H^-1 from __constant__ memory
+if constexpr (F32) vb = apply_h_f(c_inv_f, wx, wy, bx, by);
+else               vb = apply_h_hd(c_inv_d, wx, wy, bx, by);
+
+// ransac_warp (ransac.cu): each lane tests every 32nd match of the shared tile, then a shuffle sum
+for (int j = lane; j < n; j += 32)
+    if (is_inlier_pt(h, s_bx[j], s_by[j], s_ax[j], s_ay[j], thresh2)) ++count;
+for (int off = 16; off > 0; off /= 2) count += __shfl_down_sync(FULL_MASK, count, off);
+if (lane == 0 && count > 0) atomicMax(best, ((unsigned long long)count << 32) | (0xFFFFFFFFull - s));
+
+// describe_warp (describe.cu): lane l runs test j*32 + l; one ballot gives word j
+const uint32_t bits = __ballot_sync(FULL_MASK, a < b);
+\end{lstlisting}
+  \vspace{0.1cm}
+  \NoticeBox{\texttt{describe\_warp}: 32 lane cùng làm một keypoint $\Rightarrow$ 32$\times$ số luồng so với V1 (vốn chỉ có $\le$ 2000 luồng/ảnh).}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+\begin{frame}{V2 -- kết quả}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          ybar, width=\linewidth, height=4.6cm, bar width=8pt,
+          ymin=0, ymax=28,
+          symbolic x coords={describe, match, ransac, warp}, xtick=data,
+          ylabel={V2 nhanh hơn V1 ($\times$)}, ylabel style={font=\scriptsize},
+          tick label style={font=\scriptsize},
+          legend style={at={(0.03,0.97)}, anchor=north west, draw=none, font=\tiny, fill=none},
+          nodes near coords, nodes near coords style={font=\tiny, rotate=90, anchor=west},
+          enlarge x limits=0.18]
+          \addplot[fill=Logo2, draw=none] coordinates {(describe,5.22) (match,2.27) (ransac,4.07) (warp,21.16)};
+          \addplot[fill=Logo1, draw=none] coordinates {(describe,4.57) (match,2.28) (ransac,7.62) (warp,22.31)};
+          \legend{medium, large}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \small
+      \begin{tabular}{lrrr}
+        \toprule
+        & \textbf{small} & \textbf{medium} & \textbf{large} \\
+        \midrule
+        V2 (ms) & 5.98 & 10.77 & 34.90 \\
+        so với V1 & 2.30$\times$ & 2.15$\times$ & 2.20$\times$ \\
+        \rowcolor{light}\textbf{so với V0} & \textbf{66.5$\times$} & \textbf{70.4$\times$} & \textbf{80.2$\times$} \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.25cm}
+      \begin{exampleblock}{Kiểm tra với V0: 12/12 đạt}
+        \scriptsize Keypoint, descriptor, match, $H$ giữ nguyên. Riêng \texttt{warp\_f32} đổi vài pixel: tối đa \textbf{6 pixel}/ảnh lệch $>$ 1 mức xám, PSNR $\ge$ \textbf{70.6 dB} (ngưỡng 48 dB).
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+  \TemplateSource{Notebook mục 7.4}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+\begin{frame}{V2 -- phân tích}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{exampleblock}{Đúng như dự đoán (hoặc hơn)}
+        \small
+        \begin{itemize}
+          \item \texttt{warp\_f32}: vượt xa mức $\ge$ 4$\times$ vì bỏ hẳn giới hạn FP64.
+          \item \texttt{describe\_warp}, \texttt{match\_tiled}: đạt/vượt $\sim$3$\times$, $\sim$2$\times$ -- nhưng là bước nhỏ nên ít ảnh hưởng tổng (Amdahl).
+          \item RANSAC: nhanh hơn vài lần như kỳ vọng.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{Thất bại có giải thích}
+        \small
+        \begin{itemize}
+          \item Tile + halo cho stencil (\texttt{harris\_tiled}, \texttt{nms\_tiled}, \texttt{gray\_blur\_tiled}): đúng nhưng \textbf{không nhanh hơn}.
+          \item Lý do: stencil của V1 đã trúng \textbf{L1 cache}; tile có halo nạp nhiều hơn phần tiết kiệm.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \vspace{0.25cm}
+  \TemplateTakeaway{Sau V2, \textbf{copy H2D + D2H chiếm 49--69\%} thời gian -- không kernel nào sửa được điều này.}
+\end{frame}

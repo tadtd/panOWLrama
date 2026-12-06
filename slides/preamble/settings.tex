@@ -1,0 +1,115 @@
+% ==============================================================================
+% Preamble Settings - Nhận diện màu, Beamer Theme và Custom Macro
+% Kế thừa trực tiếp phong cách chuẩn từ Slide LV-Face
+% ==============================================================================
+
+% Theme Beamer
+\usetheme{Madrid}
+\usecolortheme{default}
+\useinnertheme{circles}
+
+% ------------------------------------------------------------------------------
+% Bảng màu nhận diện chuẩn từ Slide LV-Face
+% ------------------------------------------------------------------------------
+\definecolor{Logo1}{rgb}{0.208, 0.2865, 0.373}      % Màu chủ đạo Slate Navy (Đậm, học thuật)
+\definecolor{Logo2}{rgb}{0.000, 0.674, 0.863}       % Màu điểm nhấn Cyan/Sky Blue
+\definecolor{primary}{RGB}{13, 71, 161}             % Xanh dương đậm
+\definecolor{accent}{RGB}{21, 101, 192}             % Xanh dương sáng
+\definecolor{light}{RGB}{227, 242, 253}             % Nền xanh nhạt cho Block / Card
+\definecolor{dark}{RGB}{10, 31, 68}                 % Midnight Navy
+\definecolor{highlight}{RGB}{255, 152, 0}           % Cam cảnh báo / nổi bật
+\definecolor{mygreen}{RGB}{46, 125, 50}             % Xanh lá kết quả tích cực
+\definecolor{myred}{RGB}{183, 28, 28}               % Đỏ cảnh báo / hạn chế
+\definecolor{mygrey}{RGB}{96, 96, 96}               % Xám phụ trợ / nguồn
+
+% ------------------------------------------------------------------------------
+% Cấu hình màu cho Beamer UI
+% ------------------------------------------------------------------------------
+\setbeamercolor*{palette primary}{bg=Logo1, fg=white}
+\setbeamercolor*{palette secondary}{bg=Logo2, fg=white}
+\setbeamercolor*{palette tertiary}{bg=white, fg=Logo1}
+\setbeamercolor*{palette quaternary}{bg=Logo1, fg=white}
+\setbeamercolor{structure}{fg=Logo1}
+\setbeamercolor{section in toc}{fg=Logo1}
+
+% Màu của Block Beamer
+\setbeamercolor{block title}{bg=Logo1, fg=white}
+\setbeamercolor{block body}{bg=light}
+\setbeamercolor{block title example}{bg=mygreen, fg=white}
+\setbeamercolor{block body example}{bg=mygreen!10}
+\setbeamercolor{block title alerted}{bg=myred, fg=white}
+\setbeamercolor{block body alerted}{bg=myred!10}
+\setbeamercolor{alerted text}{fg=highlight}
+
+% Màu tiêu đề slide và bìa
+\setbeamercolor{frametitle}{bg=dark, fg=white}
+\setbeamercolor{title}{bg=dark, fg=white}
+\setbeamertemplate{navigation symbols}{}
+
+% ------------------------------------------------------------------------------
+% Cấu hình mục lục đầu mỗi Section
+% Đổi \TemplateSectionTOCfalse thành \TemplateSectionTOCtrue để bật tự động
+% ------------------------------------------------------------------------------
+\newif\ifTemplateSectionTOC
+\TemplateSectionTOCfalse
+
+\AtBeginSection[]{
+  \ifTemplateSectionTOC
+    \begin{frame}{Mục lục}
+      \tableofcontents[currentsection, hideothersubsections]
+    \end{frame}
+  \fi
+}
+
+% ------------------------------------------------------------------------------
+% Các Macro / Component tái sử dụng nhanh
+% ------------------------------------------------------------------------------
+
+% Ghi nguồn trích dẫn nhỏ ở góc phải đáy slide
+\newcommand{\TemplateSource}[1]{%
+  \vfill\hfill{\tiny\color{mygrey}\textbf{Nguồn:} #1}%
+}
+
+% Khung thông điệp cốt lõi (Takeaway banner)
+\newcommand{\TemplateTakeaway}[1]{%
+  \begin{center}%
+    \colorbox{light}{%
+      \parbox{0.92\linewidth}{%
+        \centering #1%
+      }%
+    }%
+  \end{center}%
+}
+
+% Khung placeholder hiển thị hình ảnh khi chưa có tệp ảnh thực tế
+\newcommand{\PlaceholderImage}[2]{%
+  \begin{tikzpicture}%
+    \node[draw=Logo1!60, dashed, fill=light, minimum width=#1, minimum height=#2, align=center, text=Logo1, rounded corners=3pt] {%
+      \textbf{KHUNG HÌNH / SƠ ĐỒ}\\[2pt]%
+      \scriptsize Thay bằng \texttt{\string\includegraphics[width=...]{images/...}}%
+    };%
+  \end{tikzpicture}%
+}
+
+% Thẻ thống kê KPI / Metric nổi bật
+% Bọc trong minipage để nhiều thẻ nằm cạnh nhau trên cùng một hàng
+% (beamercolorbox đứng một mình là hộp cấp đoạn, \hfill không xếp ngang được).
+\newcommand{\MetricCard}[2]{%
+  \begin{minipage}[t]{0.31\textwidth}%
+  \begin{beamercolorbox}[wd=\linewidth, rounded=true, center, sep=0.55em]{block body}%
+    \textcolor{Logo2}{\Large\bfseries #1}\\[3pt]%
+    \scriptsize\textcolor{dark}{#2}%
+  \end{beamercolorbox}%
+  \end{minipage}%
+}
+
+% Hộp ghi chú / nhận xét nổi bật
+\newcommand{\NoticeBox}[2][Logo1]{%
+  \begin{center}%
+    \colorbox{#1!10}{%
+      \parbox{0.92\linewidth}{%
+        \centering\small #2%
+      }%
+    }%
+  \end{center}%
+}

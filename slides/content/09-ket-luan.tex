@@ -1,0 +1,93 @@
+% ==============================================================================
+% 09-ket-luan.tex - Bài học, hạn chế, hướng tiếp theo, tài liệu, cảm ơn
+% ==============================================================================
+
+\begin{frame}{Tối ưu chính \& bài học rút ra}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Ba tối ưu đóng góp nhiều nhất}
+        \small
+        \begin{enumerate}
+          \item \texttt{warp\_f32}: bỏ giới hạn FP64, warp nhanh $\sim$20$\times$.
+          \item \texttt{pinned} + \texttt{streams}: copy nhanh $\sim$2$\times$, A và B chồng lấp, span 35.7 $\to$ 18.8 ms.
+          \item \texttt{ransac\_warp} + \texttt{refit\_fast} + \texttt{ransac\_split}: RANSAC 9.85 $\to$ 0.71 ms (large).
+        \end{enumerate}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Bài học}
+        \footnotesize
+        \begin{itemize}
+          \item \textbf{Đo trước khi tối ưu}: kế hoạch giữa kỳ ưu tiên stencil, nhưng profile cho thấy warp FP64 và copy mới là nút thắt.
+          \item \textbf{Amdahl}: sau V2, kernel chỉ còn phần nhỏ $\Rightarrow$ phải sửa copy.
+          \item \textbf{Tái tạo từng bit} là lựa chọn thiết kế, giúp kiểm từng bước.
+          \item \textbf{Đo xen kẽ} V1/V2/V3 trong cùng phiên vì xung nhịp T4 dao động.
+          \item \textbf{Ý tưởng thất bại cũng là kết quả}: tile, fuse, CUB, bớt sync đều đúng nhưng không nhanh hơn.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+\begin{frame}{Hạn chế \& hướng tiếp theo}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{Hạn chế}
+        \begin{itemize}
+          \item Một GPU (Colab T4, PCIe 3.0); thời gian tuyệt đối phụ thuộc xung nhịp.
+          \item Feathering không bù sáng / màu; homography không xử lý được thị sai.
+          \item Chỉ hai ảnh; canvas tối đa 80 triệu pixel.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{exampleblock}{Hướng tiếp theo}
+        \begin{itemize}
+          \item Chồng download panorama với warp (ghi thẳng vào mapped pinned memory, hoặc chia dải).
+          \item Pipeline nhiều cặp ảnh: upload cặp sau chồng download cặp trước (thông lượng thay vì độ trễ).
+          \item Gain compensation \& multi-band blending cho cảnh như cặp đêm.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+\begin{frame}{Tài liệu tham khảo chính \& khai báo công cụ AI}
+  \scriptsize
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \begin{enumerate}
+        \item C. Harris, M. Stephens, \textit{A Combined Corner and Edge Detector}, 1988.
+        \item E. Rublee et al., \textit{ORB: An efficient alternative to SIFT or SURF}, ICCV 2011.
+        \item M. Calonder et al., \textit{BRIEF}, ECCV 2010.
+        \item D. G. Lowe, \textit{Distinctive Image Features from Scale-Invariant Keypoints}, IJCV 2004.
+        \item M. A. Fischler, R. C. Bolles, \textit{Random Sample Consensus}, CACM 1981.
+        \item R. Hartley, A. Zisserman, \textit{Multiple View Geometry}, 2004.
+        \item R. Szeliski, \textit{Computer Vision: Algorithms and Applications}, 2022.
+        \item NVIDIA, \textit{CUDA C++ Programming / Best Practices Guide}.
+      \end{enumerate}
+      Danh sách đầy đủ: notebook, mục 12.
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \begin{block}{Công cụ AI đã dùng}
+        \begin{itemize}
+          \item \textbf{Codex}: gỡ lỗi V0.
+          \item \textbf{Claude Code}: lập kế hoạch V1--V3 từ profile, review mã CUDA, test.
+          \item Mọi đề xuất đều được nhóm review, build, test và so với V0.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\color{dark}\Huge\bfseries Cảm ơn thầy cô và các bạn đã lắng nghe!}\\[0.6cm]
+  {\color{Logo2}\large Nhóm 12 -- panOWLrama}\\[0.3cm]
+  {\small\color{mygrey} Đỗ Tiến Đạt $\cdot$ Đàm Tiến Đạt $\cdot$ Tống Thanh Phúc}
+  \vfill
+\end{frame}

@@ -1,0 +1,136 @@
+% ==============================================================================
+% 06-v3.tex - V3 tối ưu pipeline: pinned memory, streams, ransac_split
+% ==============================================================================
+
+\begin{frame}{V3 -- điểm nghẽn: copy chiếm phần lớn thời gian của V2}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          ybar stacked, width=\linewidth, height=4.6cm, bar width=16pt,
+          symbolic x coords={small, medium, large}, xtick=data,
+          ylabel={ms (V2)}, ylabel style={font=\scriptsize},
+          tick label style={font=\scriptsize},
+          legend style={at={(0.03,0.97)}, anchor=north west, draw=none, font=\tiny, fill=none}]
+          \addplot[fill=Logo2, draw=none] coordinates {(small,2.97) (medium,4.39) (large,10.87)};
+          \addplot[fill=highlight, draw=none] coordinates {(small,2.95) (medium,6.28) (large,23.96)};
+          \legend{tổng kernel, H2D + D2H}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{alertblock}{Nsight Systems, V2, large}
+        \small
+        \begin{itemize}
+          \item Copy bận \textbf{23.37 ms} / tổng \textbf{35.66 ms}.
+          \item H2D chỉ \textbf{4.53 GB/s}: bộ nhớ \textbf{pageable}, driver phải chép qua buffer pinned trung gian.
+          \item \textbf{1 stream}, 67 thao tác trên default stream, \textbf{0 ms} copy chồng lên kernel.
+          \item Ở small, RANSAC là bước kernel lớn nhất: giải $8\times8$ chỉ trên lane 0.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \TemplateSource{Notebook mục 8.1 (\texttt{nsys profile}, \texttt{cuda\_gpu\_trace})}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+\begin{frame}[fragile]{V3 -- ý tưởng \& cài đặt}
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.05}
+      \begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.75cm} >{\raggedright\arraybackslash}p{4.1cm}@{}}
+        \toprule
+        \textbf{Công tắc} & \textbf{Ý tưởng} \\
+        \midrule
+        \rowcolor{light}\texttt{pinned} & \texttt{cudaHostRegister} ảnh vào/ra, copy async ở tốc độ PCIe đầy đủ \\
+        \rowcolor{light}\texttt{streams} & A một stream, B một stream, nối bằng event trước khi match \\
+        \rowcolor{light}\texttt{ransac\_split} & Mỗi luồng giải 1 giả thuyết, rồi mỗi warp chấm điểm 1 giả thuyết \\
+        \texttt{dev\_rmax}, \texttt{few\_syncs} & bớt chờ host -- dưới nhiễu, bỏ \\
+        \texttt{cub} & CUB thay thrust -- dưới nhiễu, bỏ \\
+        \texttt{kp\_fused} & gộp Sobel + Harris -- không nhanh hơn, bỏ \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+\begin{lstlisting}[basicstyle=\ttfamily\tiny]
+// upload A and B, each on its own stream
+for (int i = 0; i < 2; ++i)
+  cudaMemcpyAsync(img[i]->rgb.data(),
+                  in[i]->data.data(), in[i]->data.size(),
+                  cudaMemcpyHostToDevice, s[i]);
+for (int i = 0; i < 2; ++i)
+  v3_preprocess(*img[i], s[i]);
+...   // keypoints, descriptors: same pattern
+cudaEventRecord(st.join, s[1]);        // B is done
+cudaStreamWaitEvent(s[0], st.join, 0); // before A
+v3_match(ctx, st, opt, s[0]);          // matches
+\end{lstlisting}
+      \scriptsize
+      \begin{itemize}
+        \item Phát lệnh theo chiều rộng: host đọc kết quả của A không chặn lệnh của B.
+        \item \textbf{Không gì chạy trên default stream} (một lệnh ở đó sẽ tuần tự hoá cả hai stream).
+        \item \texttt{streams} cần \texttt{pinned}: copy từ bộ nhớ pageable là đồng bộ.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+\begin{frame}{V3 -- timeline: V2 tuần tự, V3 chồng lấp}
+  \centering
+  \includegraphics[width=0.92\textwidth]{images/timeline_v2_v3.png}
+
+  \vspace{0.05cm}
+  \scriptsize
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    & \textbf{span (ms)} & \textbf{kernel bận} & \textbf{copy bận} & \textbf{copy $\cap$ kernel} & \textbf{H2D (GB/s)} & \textbf{stream} \\
+    \midrule
+    V2 & 35.66 & 10.74 & 23.37 & 0.00 & 4.53 & 1 \\
+    \rowcolor{light}V3 & \textbf{18.75} & 11.50 & \textbf{8.50} & \textbf{2.04} & \textbf{12.06} & \textbf{2} \\
+    \bottomrule
+  \end{tabular}
+  \TemplateSource{Notebook mục 8.4; \texttt{site1\_indoor}, large; xanh = kernel, cam = copy}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+\begin{frame}{V3 -- kết quả \& phân tích}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \scriptsize
+      \begin{tabular}{@{}lrrr@{}}
+        \toprule
+        & \textbf{small} & \textbf{medium} & \textbf{large} \\
+        \midrule
+        V3 (ms) & 3.36 & 6.13 & 19.68 \\
+        so với V2 & 1.78$\times$ & 1.76$\times$ & 1.77$\times$ \\
+        \rowcolor{light}\textbf{so với V0} & \textbf{118.6$\times$} & \textbf{123.7$\times$} & \textbf{142.2$\times$} \\
+        \midrule
+        copy V2 (ms) & 2.95 & 6.28 & 23.96 \\
+        copy V3 (ms) & 1.29 & 2.88 & 11.46 \\
+        RANSAC V2 (ms) & 1.13 & 1.17 & 1.29 \\
+        RANSAC V3 (ms) & 0.59 & 0.60 & 0.71 \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.2cm}
+      \begin{exampleblock}{Đúng đắn}
+        \scriptsize \textbf{12/12} lượt giống V2 \texttt{best} \textbf{từng byte}; 12/12 đạt mọi ngưỡng so với V0.
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{So với dự đoán}
+        \footnotesize
+        \begin{itemize}
+          \item \texttt{pinned} là thay đổi lớn nhất: copy nhanh $\sim$2.1--2.3$\times$ (dự đoán $\sim$2.5$\times$).
+          \item V3/V2 = 1.76--1.78$\times$, nằm trong khoảng dự đoán 1.6--2$\times$ cho \texttt{pinned} + \texttt{streams}.
+          \item \texttt{ransac\_split}: RANSAC còn 0.6--0.7 ms, đúng khoảng dự đoán 0.6--0.8 ms.
+          \item 4 công tắc bị bỏ hứa tối đa $\sim$5\% mỗi cái -- nhỏ hơn dao động giữa các lượt đo.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \TemplateSource{Notebook mục 8.4--8.5}
+\end{frame}

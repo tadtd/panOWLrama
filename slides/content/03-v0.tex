@@ -1,0 +1,52 @@
+% ==============================================================================
+% 03-v0.tex - V0 tuần tự: thời gian từng bước, bước chiếm ưu thế
+% ==============================================================================
+
+\PartFrame[part3]{Phần 3}{Hiệu năng \& phân tích}
+
+\begin{frame}{V0 tuần tự: thời gian chia theo bước}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          xbar stacked, width=\linewidth, height=3.9cm,
+          bar width=11pt, xmin=0, xmax=100,
+          symbolic y coords={large, medium, small}, ytick=data,
+          xlabel={\% thời gian end-to-end}, xlabel style={font=\scriptsize},
+          tick label style={font=\scriptsize},
+          legend style={at={(0.5,1.03)}, anchor=south, legend columns=3, draw=none, font=\tiny},
+          enlarge y limits=0.25]
+          \addplot[fill=Logo1, draw=white] coordinates {(6.5,small) (8.0,medium) (10.7,large)};
+          \addplot[fill=Logo2, draw=white] coordinates {(29.8,small) (35.4,medium) (41.5,large)};
+          \addplot[fill=mygreen, draw=white] coordinates {(3.6,small) (2.4,medium) (0.9,large)};
+          \addplot[fill=highlight, draw=white] coordinates {(32.8,small) (22.8,medium) (9.3,large)};
+          \addplot[fill=mygrey, draw=white] coordinates {(1.2,small) (0.6,medium) (0.2,large)};
+          \addplot[fill=myred, draw=white] coordinates {(26.1,small) (30.8,medium) (37.4,large)};
+          \legend{preprocess, keypoints, describe, match, ransac, warp+blend}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.1}
+      \begin{tabular}{@{}lrrr@{}}
+        \toprule
+        \textbf{ms} & \textbf{small} & \textbf{medium} & \textbf{large} \\
+        \midrule
+        preprocess & 25.9 & 60.4 & 299.3 \\
+        keypoints & 118.6 & 268.9 & 1161.5 \\
+        describe & 14.3 & 18.1 & 26.0 \\
+        match & 130.4 & 172.7 & 260.1 \\
+        ransac & 4.7 & 4.4 & 4.6 \\
+        warp+blend & 103.9 & 234.0 & 1047.1 \\
+        \midrule
+        \rowcolor{light}\textbf{tổng} & \textbf{397.8} & \textbf{758.6} & \textbf{2798.6} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \vspace{0.15cm}
+  \TemplateTakeaway{Medium: keypoints 35\%, warp 31\%, match 23\%. Small $\to$ large: bước theo pixel tăng $\sim$10$\times$, bước theo keypoint gần như không đổi.}
+  \TemplateSource{Notebook mục 5.3; Xeon 2.0 GHz, đơn luồng, \texttt{g++ -O3}, 3 cặp chuẩn $\times$ 5 lượt}
+\end{frame}
