@@ -25,24 +25,24 @@
 \end{frame}
 
 % ------------------------------------------------------------------------------
-\begin{frame}[fragile]{V2 -- cài đặt: ba đoạn mã chính}
-\begin{lstlisting}
-// warp_f32 (warp_blend.cu): float math, H^-1 from __constant__ memory
-if constexpr (F32) vb = apply_h_f(c_inv_f, wx, wy, bx, by);
-else               vb = apply_h_hd(c_inv_d, wx, wy, bx, by);
+% \begin{frame}[fragile]{V2 -- cài đặt: ba đoạn mã chính}
+% \begin{lstlisting}
+% // warp_f32 (warp_blend.cu): float math, H^-1 from __constant__ memory
+% if constexpr (F32) vb = apply_h_f(c_inv_f, wx, wy, bx, by);
+% else               vb = apply_h_hd(c_inv_d, wx, wy, bx, by);
 
-// ransac_warp (ransac.cu): each lane tests every 32nd match of the shared tile, then a shuffle sum
-for (int j = lane; j < n; j += 32)
-    if (is_inlier_pt(h, s_bx[j], s_by[j], s_ax[j], s_ay[j], thresh2)) ++count;
-for (int off = 16; off > 0; off /= 2) count += __shfl_down_sync(FULL_MASK, count, off);
-if (lane == 0 && count > 0) atomicMax(best, ((unsigned long long)count << 32) | (0xFFFFFFFFull - s));
+% // ransac_warp (ransac.cu): each lane tests every 32nd match of the shared tile, then a shuffle sum
+% for (int j = lane; j < n; j += 32)
+%     if (is_inlier_pt(h, s_bx[j], s_by[j], s_ax[j], s_ay[j], thresh2)) ++count;
+% for (int off = 16; off > 0; off /= 2) count += __shfl_down_sync(FULL_MASK, count, off);
+% if (lane == 0 && count > 0) atomicMax(best, ((unsigned long long)count << 32) | (0xFFFFFFFFull - s));
 
-// describe_warp (describe.cu): lane l runs test j*32 + l; one ballot gives word j
-const uint32_t bits = __ballot_sync(FULL_MASK, a < b);
-\end{lstlisting}
-  \vspace{0.1cm}
-  \NoticeBox{\texttt{describe\_warp}: 32 lane cùng làm một keypoint $\Rightarrow$ 32$\times$ số luồng so với V1 (vốn chỉ có $\le$ 2000 luồng/ảnh).}
-\end{frame}
+% // describe_warp (describe.cu): lane l runs test j*32 + l; one ballot gives word j
+% const uint32_t bits = __ballot_sync(FULL_MASK, a < b);
+% \end{lstlisting}
+%   \vspace{0.1cm}
+%   \NoticeBox{\texttt{describe\_warp}: 32 lane cùng làm một keypoint $\Rightarrow$ 32$\times$ số luồng so với V1 (vốn chỉ có $\le$ 2000 luồng/ảnh).}
+% \end{frame}
 
 % ------------------------------------------------------------------------------
 \begin{frame}{V2 -- kết quả}
